@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.24 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.58.jar`, sem alterações.
+O launcher 2.9.26 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.59.jar`, sem alterações.
 
-SHA-256: `8433ea98ce1d08bfbd78957576e5f45a41e132cd82cfc4416a9e70a8bb54e4ac`.
+SHA-256: `7a56648bdbdd9afea9ffd6249c6a2312157325a7afcc411304591f247e5ed444`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.58-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.59-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -115,3 +115,12 @@ Cliente e servidor precisam executar 0.57. Instalar o JAR na VPS exige reiniciar
 - Admin: `/async inv vip <nivel>` salva os 36 slots do inventário do admin como o kit desse nível em `config/averonsync-vip-kits.json`, mantendo o outro nível e uma cópia `.bak` do arquivo anterior. Armadura e mão secundária não entram.
 
 Cliente e servidor precisam executar 0.58. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.59 / launcher 2.9.26
+
+- Menu G escuro e semitransparente, com abas Montarias e Pets e prévia 3D girável do cavalo e do Parro.
+- Cavalo chamado e guardado pelo menu ou `/cavalo chamar|guardar`, sem precisar do apito; só uma montaria fica fora por vez.
+- O Parro suja e é limpo com a Escova de Cavalo; a sujeira agora exige 15 minutos montado (cavalo e Parro).
+- Quem tem VIP de nível maior ativo não gasta código de nível menor (o código continua válido).
+
+Cliente e servidor precisam executar 0.59. Instalar o JAR na VPS exige reiniciar o Minecraft dela.

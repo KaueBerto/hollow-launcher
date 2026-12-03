@@ -9,8 +9,8 @@ const AdmZip = require('adm-zip');
 const { exists, hashFile, writeJson } = require('./core/files.cjs');
 const { prepareModpack } = require('./modpack-preflight.cjs');
 
-const SYNC_FILE = 'averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.58.jar';
-const SYNC_HASH = '8433ea98ce1d08bfbd78957576e5f45a41e132cd82cfc4416a9e70a8bb54e4ac';
+const SYNC_FILE = 'averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.59.jar';
+const SYNC_HASH = '7a56648bdbdd9afea9ffd6249c6a2312157325a7afcc411304591f247e5ed444';
 const runFile = promisify(execFile);
 
 async function noLinks(root, destination) {
