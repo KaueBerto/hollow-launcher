@@ -32,12 +32,20 @@ function registerHandlers({ ipcMain, shell, app, engine, microsoft, state, publi
       publish({ account: await microsoft.publicAccount() });
       if (!await engine.ready()) await engine.install();
       await engine.ensureServerList();
-      if (selected.landscape) await installLandscape(engine, { directory: options?.landscapeDirectory });
+      // The landscape is optional: failing to fetch it must not keep the player out of the server.
+      let notice;
+      if (selected.landscape) {
+        try { await installLandscape(engine, { directory: options?.landscapeDirectory }); }
+        catch (error) {
+          if (error.code === 'LANDSCAPE_SELECTION_REQUIRED') throw error;
+          notice = `O jogo foi aberto sem atualizar a paisagem: ${error.message} Tente depois em "Baixar agora", com o jogo fechado.`;
+        }
+      }
       // A first installation can outlast a short session. Refresh before launching.
       const identity = account ? await microsoft.authenticate() : undefined;
       const pid = await engine.launch(identity?.name || selected.nickname, selected.ram, identity);
       publish({ gameRunning: true });
-      return { pid };
+      return { pid, ...(notice ? { message: notice } : {}) };
     }));
   });
   ipcMain.handle('launcher:reset', async (event, options) => {

@@ -34,11 +34,18 @@ const { downloadParts: downloadArchiveParts } = require('./landscape-download.cj
 async function downloadParts(m, ...options) { validate(m); return downloadArchiveParts(m, ...options); }
 async function installLandscape(engine, { directory: selectedDirectory } = {}) {
   if(engine.gameProcess || await engine.javaRunning()) throw new Error('Feche o Minecraft antes de baixar a paisagem.');
-  const m=validate(await engine.jsonFrom(MANIFEST));
   const marker=path.join(engine.root,'landscape-installed.json');
   let installed;
   try { installed=JSON.parse(await fs.readFile(marker,'utf8')); } catch(error) { if(error.code!=='ENOENT' && !(error instanceof SyntaxError)) throw error; }
-  const directory=await landscapeDirectory(engine.game,DIRECTORY.split('/')[1], { preferredDirectory: installed?.directory, selectedDirectory });
+  const findDirectory=()=>landscapeDirectory(engine.game,DIRECTORY.split('/')[1], { preferredDirectory: installed?.directory, selectedDirectory });
+  let m;
+  try { m=validate(await engine.jsonFrom(MANIFEST)); }
+  catch(error) {
+    // The server only tells us whether there is a newer snapshot; an installed one keeps working without it.
+    if(installed?.sha256 && installed.directory===await findDirectory() && await validDatabase(path.join(engine.game,'Distant_Horizons_server_data',installed.directory,'DistantHorizons.sqlite'))) return {alreadyInstalled:true};
+    throw error;
+  }
+  const directory=await findDirectory();
   const target=path.join(engine.game,'Distant_Horizons_server_data',directory,'DistantHorizons.sqlite');
   if(installed?.sha256===m.databaseSha256) {
     // DH edits its SQLite database during play; its checksum cannot stay equal to the original archive.
