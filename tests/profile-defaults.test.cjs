@@ -65,3 +65,14 @@ test('recusa manifesto inseguro, arquivo adulterado e Minecraft aberto', async t
   engine.javaRunning = async () => true;
   await assert.rejects(prepareProfileDefaults(engine, { manifest: engine.manifest, archivePath: engine.archivePath }), /Feche o Minecraft/);
 });
+
+test('um temporário deixado por uma cópia interrompida não trava a próxima abertura', async t => {
+  const engine = await fixture(); t.after(() => fs.rm(engine.root, { recursive: true, force: true }));
+  await fs.mkdir(path.join(engine.game, 'config'), { recursive: true });
+  const leftover = path.join(engine.game, 'config/example.json.profile-default-pending');
+  await fs.writeFile(leftover, '{"ena');
+  const result = await prepareProfileDefaults(engine, { manifest: engine.manifest, archivePath: engine.archivePath });
+  assert.equal(result.installed, 2);
+  assert.equal(await fs.readFile(path.join(engine.game, 'config/example.json'), 'utf8'), '{"enabled":true}\n');
+  await assert.rejects(fs.access(leftover), /ENOENT/);
+});

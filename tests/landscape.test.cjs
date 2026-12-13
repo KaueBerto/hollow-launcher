@@ -96,3 +96,19 @@ test('duplicate aliases do not download before a choice; selected folder is inst
   await assert.rejects(fs.access(path.join(engine.game,'Distant_Horizons_server_data','Hollow+SMP')));
  } finally {global.fetch=oldFetch;await fs.rm(root,{recursive:true,force:true});}
 });
+
+test('an installed landscape does not depend on the manifest server; a missing one still reports the failure',async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'averon-dh-offline-'));
+ const raw=Buffer.concat([Buffer.from('SQLite format 3\0'),Buffer.alloc(100)]);
+ const engine={root,game:path.join(root,'game'),gameProcess:null,javaRunning:async()=>false,jsonFrom:async()=>{throw Error('painel fora do ar')},progress:()=>{}};
+ const directory=path.join('Minecraft+Server',DIRECTORY.split('/')[1]);
+ const target=path.join(engine.game,'Distant_Horizons_server_data',directory,'DistantHorizons.sqlite');
+ try{
+  await assert.rejects(installLandscape(engine),/fora do ar/);
+  await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,raw);
+  await fs.writeFile(path.join(root,'landscape-installed.json'),JSON.stringify({sha256:'a'.repeat(64),version:1,directory}));
+  assert.deepEqual(await installLandscape(engine),{alreadyInstalled:true});
+  await fs.writeFile(target,'corrupt');
+  await assert.rejects(installLandscape(engine),/fora do ar/);
+ }finally{await fs.rm(root,{recursive:true,force:true});}
+});

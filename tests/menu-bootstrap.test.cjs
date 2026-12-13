@@ -119,3 +119,43 @@ test('invalid pack selection is preserved rather than replacing the options file
   await assert.rejects(prepareMenu(engine, { manifest }), /configurações foram preservadas/);
   assert.equal(await fs.readFile(path.join(engine.game, 'options.txt'), 'utf8'), text);
 }));
+
+function newVersion(manifest, bytes, index, path_, text) {
+  const data = Buffer.from(text), sha256 = crypto.createHash('sha256').update(data).digest('hex');
+  bytes.set(sha256, data);
+  const next = structuredClone(manifest);
+  Object.assign(next.files[index], { path: path_, sha256, size: data.length });
+  if (next.files[index].kind !== 'resource-pack') next.files[index].url = `https://painel.hollowsmp.com.br/hollow-packs/launcher-menu/${sha256}${path.extname(path_)}`;
+  return next;
+}
+test('a new menu mod version replaces the older JAR that the launcher installed', () => fixture(async ({ engine, manifest, bytes }) => {
+  await prepareMenu(engine, { manifest });
+  const next = newVersion(manifest, bytes, 0, 'mods/fancymenu_neoforge_test2.jar', 'new jar bytes');
+  await prepareMenu(engine, { manifest: next });
+  assert.deepEqual(await fs.readdir(path.join(engine.game, 'mods')), ['fancymenu_neoforge_test2.jar']);
+  const receipt = JSON.parse(await fs.readFile(path.join(engine.root, 'menu-defaults-installed.json')));
+  assert.deepEqual(Object.keys(receipt.ownedMods), ['mods/fancymenu_neoforge_test2.jar']);
+}));
+test('a failed download keeps the installed version; a player edited JAR still blocks the update', () => fixture(async ({ engine, manifest, bytes }) => {
+  await prepareMenu(engine, { manifest });
+  const next = newVersion(manifest, bytes, 0, 'mods/fancymenu_neoforge_test2.jar', 'new jar bytes');
+  const download = engine.download;
+  engine.download = async () => { throw Error('offline'); };
+  await assert.rejects(prepareMenu(engine, { manifest: next }), /offline/);
+  assert.deepEqual(await fs.readdir(path.join(engine.game, 'mods')), ['fancymenu_neoforge_test.jar']);
+  engine.download = download;
+  await fs.writeFile(path.join(engine.game, manifest.files[0].path), 'edited by player');
+  await assert.rejects(prepareMenu(engine, { manifest: next }), /outra versão/);
+  assert.equal(await fs.readFile(path.join(engine.game, manifest.files[0].path), 'utf8'), 'edited by player');
+}));
+test('a resource pack the launcher installed follows the manifest under the same name', () => fixture(async ({ engine, manifest, bytes }) => {
+  addPack(manifest, bytes);
+  await prepareMenu(engine, { manifest });
+  const pack = path.join(engine.game, 'resourcepacks/AveronSMP-test.zip');
+  const next = newVersion(manifest, bytes, manifest.files.length - 1, 'resourcepacks/AveronSMP-test.zip', 'second pack');
+  await prepareMenu(engine, { manifest: next });
+  assert.equal(await fs.readFile(pack, 'utf8'), 'second pack');
+  await fs.writeFile(pack, 'player pack');
+  await assert.rejects(prepareMenu(engine, { manifest: next }), /preservado/);
+  assert.equal(await fs.readFile(pack, 'utf8'), 'player pack');
+}));

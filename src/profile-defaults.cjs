@@ -82,6 +82,8 @@ async function prepareProfileDefaults(engine, options = {}) {
         await fs.mkdir(path.dirname(destination), { recursive: true });
         const temporary = destination + '.profile-default-pending';
         await noLinks(engine.root, temporary);
+        // A run that was killed midway leaves this behind; it is ours and safe to discard.
+        await fs.rm(temporary, { force: true });
         const handle = await fs.open(temporary, 'wx');
         try { await pipeline(input, verify, handle.createWriteStream()); }
         catch (error) { await handle.close().catch(() => {}); await fs.unlink(temporary).catch(() => {}); throw error; }

@@ -82,11 +82,13 @@ async function prepareMenu(engine, { manifest } = {}) {
   };
   const owned = { ...previous.ownedMods };
   const activatedBefore = Array.isArray(previous.activatedResourcePacks) ? previous.activatedResourcePacks : [];
+  const ownedPacks = { ...previous.ownedPacks };
   let downloaded = 0, installed = 0;
   for (const item of manifest.files) {
     const destination = path.join(engine.game, ...item.path.split('/'));
     const managedMedia = item.kind === 'default' && /^config\/fancymenu\/assets\/.+\.(?:png|mp4)$/i.test(item.path);
     let replaceExisting = false;
+    const outdated = [];
     await noLinks(engine.root, destination);
     if (item.kind === 'mod') {
       const active = path.join(engine.game, 'automodpack/client/active/mods');
@@ -108,15 +110,28 @@ async function prepareMenu(engine, { manifest } = {}) {
       }
       await fs.mkdir(path.dirname(destination), { recursive: true });
       const other = (await fs.readdir(path.dirname(destination))).filter(n => n.startsWith(item.prefix) && n.endsWith('.jar'));
-      if (other.some(n => n !== path.basename(destination))) throw Error(`Existe outra versão de ${item.modId} na pasta mods. Resolva a duplicação antes de jogar.`);
+      for (const name of other.filter(n => n !== path.basename(destination))) {
+        // Only an older JAR that this launcher installed, still untouched, may be retired.
+        const key = `mods/${name}`, file = path.join(path.dirname(destination), name);
+        await noLinks(engine.root, file);
+        if (!owned[key] || await hashFile(file, 'sha256') !== owned[key]) throw Error(`Existe outra versão de ${item.modId} na pasta mods. Resolva a duplicação antes de jogar.`);
+        outdated.push({ key, file });
+      }
+      const retire = async () => {
+        for (const old of outdated.splice(0)) { await fs.unlink(old.file); delete owned[old.key]; }
+      };
       try {
         if (await hashFile(destination, 'sha256') !== item.sha256) throw Error(`O arquivo de ${item.modId} difere do menu padrão. Ele foi preservado; confira a instalação.`);
+        await retire();
         continue;
       } catch (error) { if (error.code !== 'ENOENT') throw error; }
     } else if (item.kind === 'resource-pack') {
       try {
-        if (await hashFile(destination, 'sha256') !== item.sha256) throw Error('O resource pack local difere do padrão. O arquivo foi preservado; confira a instalação.');
-        continue;
+        const current = await hashFile(destination, 'sha256');
+        if (current === item.sha256) { ownedPacks[item.path] = current; continue; }
+        // A pack we installed and nobody edited follows the manifest; anything else is preserved.
+        if (current !== ownedPacks[item.path]) throw Error('O resource pack local difere do padrão. O arquivo foi preservado; confira a instalação.');
+        replaceExisting = true;
       } catch (error) { if (error.code !== 'ENOENT') throw error; }
     } else if (managedMedia) {
       try {
@@ -137,13 +152,16 @@ async function prepareMenu(engine, { manifest } = {}) {
     downloaded++;
     await fs.mkdir(path.dirname(destination), { recursive: true });
     await noLinks(engine.root, destination);
+    // The replacement is already downloaded and verified, so the old version can go.
+    for (const old of outdated) { await fs.unlink(old.file); delete owned[old.key]; }
     try { await fs.copyFile(cached, destination, replaceExisting ? 0 : constants.COPYFILE_EXCL); }
     catch (error) { if (error.code !== 'EEXIST') throw error; else continue; }
     if (await hashFile(destination, 'sha256') !== item.sha256 || (await fs.stat(destination)).size !== item.size) throw Error('Não foi possível reparar a mídia do menu. O jogo não foi aberto.');
     installed++;
     if (item.kind === 'mod') owned[item.path] = item.sha256;
+    if (item.kind === 'resource-pack') ownedPacks[item.path] = item.sha256;
     // Persist ownership after each JAR, so an interrupted first installation can resume safely.
-    await saveReceipt({ id: manifest.id, ownedMods: owned, fmlConfigured: previous.fmlConfigured === true, activatedResourcePacks: activatedBefore });
+    await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: previous.fmlConfigured === true, activatedResourcePacks: activatedBefore });
   }
   if (!previous.fmlConfigured) {
     const fml = path.join(engine.game, 'config/fml.toml');
@@ -157,7 +175,7 @@ async function prepareMenu(engine, { manifest } = {}) {
     await fs.writeFile(fml, text);
   }
   const activatedResourcePacks = await activateResourcePacks(engine, manifest.enabledResourcePacks || [], activatedBefore);
-  await saveReceipt({ id: manifest.id, ownedMods: owned, fmlConfigured: true, activatedResourcePacks });
+  await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: true, activatedResourcePacks });
   return { downloaded, installed };
 }
 module.exports = { prepareMenu, validateManifest };
