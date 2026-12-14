@@ -1,6 +1,6 @@
 # AveronSync no launcher
 
-O launcher 2.9.28 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.59.jar`, sem alterações.
+O launcher 2.9.29 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.59.jar`, sem alterações.
 
 SHA-256: `7a56648bdbdd9afea9ffd6249c6a2312157325a7afcc411304591f247e5ed444`.
 

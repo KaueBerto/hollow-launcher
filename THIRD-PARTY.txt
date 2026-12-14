@@ -85,3 +85,7 @@ Direitos e créditos em licenses/EliteAnimations-NOTICE.txt; artes excluídas da
 
 Parro Pet (DepartmentQDE x Mister Spooky): modelos, texturas e ícone do Parro no JAR AveronSync.
 Direitos e créditos em licenses/Parro-NOTICE.txt; artes excluídas das fontes LGPL.
+
+Fluid & Foolish 1.0.1 (animacoes para o Punchy)
+Todos os direitos reservados pelos autores. O Averon Launcher baixa o pack sem alteracoes,
+com a autorizacao informada pelo responsavel do AVERON SMP. Nao redistribuir.
