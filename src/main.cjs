@@ -38,8 +38,8 @@ function publish(update) {
   Object.assign(state, update);
   if (update.startup && window && !window.isDestroyed() && !smoke) {
     const [width] = window.getSize();
-    const desired = update.startup.visible ? 380 : 920;
-    if (width !== desired) { resizeWindow(desired, update.startup.visible ? 440 : 530); window.center(); }
+    const desired = update.startup.visible ? 380 : 1160;
+    if (width !== desired) { resizeWindow(desired, update.startup.visible ? 440 : 650); window.center(); }
   }
   if (!wasRunning && state.gameRunning) gameWindow.started();
   else if (wasRunning && !state.gameRunning) gameWindow.ended();
@@ -75,7 +75,7 @@ app.whenReady().then(async () => {
   }
   require('./ipc.cjs').registerHandlers({ ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow: () => window, getUpdater: () => launcherUpdate, getMonitor: () => serverMonitor, smoke });
   window = new BrowserWindow({
-    width: smoke ? 920 : 380, height: smoke ? 530 : 440, resizable: false, maximizable: false, frame: false,
+    width: smoke ? 1160 : 380, height: smoke ? 650 : 440, resizable: false, maximizable: false, frame: false,
     backgroundColor: '#0d120f', show: false, autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'averon.ico' : 'averon-smp.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, autoplayPolicy: 'no-user-gesture-required', offscreen: smoke, backgroundThrottling: !smoke },

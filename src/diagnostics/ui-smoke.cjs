@@ -103,6 +103,19 @@ async function smokeUi({ window, engine, publish, gameWindow, safeStorage, app, 
   publish({ launchFailure: { id: 'smoke-launch-failure', message: 'Erro de inicialização de teste' } });
   await window.webContents.executeJavaScript(`if (document.querySelector('#message').open) throw Error('Diagnóstico repetido');`);
   publish({ launchFailure: null });
+  await window.webContents.executeJavaScript(`(async () => {
+    const overlap = (a, b) => { const x = document.querySelector(a).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom; };
+    if (overlap('.account-modes', '#open-options') || overlap('.controls', '.account-modes') || overlap('.brand', '.server-status') || overlap('.controls', '.progress-area')) throw Error('Elementos sobrepostos');
+    if (typeof window.hollow.openGameFolder !== 'function') throw Error('Pasta do jogo indisponível');
+    document.querySelector('#open-options').click();
+    if (!document.querySelector('#options').open) throw Error('Opções não abriu');
+  })()`);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await fs.writeFile(path.join(output, 'options.png'), (await window.webContents.capturePage()).toPNG());
+  await window.webContents.executeJavaScript(`document.querySelector('#options-close').click()`);
+  await new Promise(resolve => setTimeout(resolve, 250));
+  await window.webContents.executeJavaScript(`if (document.querySelector('#options').open) throw Error('Opções não fechou')`);
+  report.push('Opções abre e fecha; blocos da tela sem sobreposição: OK');
   report.push('Falha ao abrir Minecraft mostra aviso e Abrir logs, sem repetir a cada atualização de estado: OK');
   await window.webContents.executeJavaScript(`(async () => {
     window.landscapeChoiceTestCalls = 0;
@@ -185,9 +198,9 @@ async function smokeUi({ window, engine, publish, gameWindow, safeStorage, app, 
   publish({ updating: true, startup: { visible: true, kind: 'installing' } });
   await window.webContents.executeJavaScript(`if(!document.querySelector('#startup-close').disabled || document.querySelector('#startup-title').textContent!=='Aplicando atualização…') throw new Error('Aplicação na tela inicial');`);
   publish({ updating: false, startup: { visible: false }, update: { kind: 'current' } });
-  resizeWindow(920, 530);
+  resizeWindow(1160, 650);
   await new Promise(resolve => setTimeout(resolve, 150));
-  await window.webContents.executeJavaScript(`if(innerWidth!==920 || innerHeight!==530) throw new Error('Launcher não voltou ao tamanho normal');`);
+  await window.webContents.executeJavaScript(`if(innerWidth!==1160 || innerHeight!==650) throw new Error('Launcher não voltou ao tamanho normal');`);
   await window.webContents.executeJavaScript(`if(!document.querySelector('#startup-update').hidden || document.querySelector('main').inert) throw new Error('Tela inicial não liberou o launcher');`);
   report.push('Tela inicial compacta: controles protegidos, progresso alinhado, aplicação automática e abertura do launcher: OK');
   // Exercise the real reset IPC and filesystem in the isolated smoke root, without game downloads.
