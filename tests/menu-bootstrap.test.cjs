@@ -172,3 +172,15 @@ test('a pack with a new name replaces the old selection in place and removes the
   assert.equal(await fs.readFile(options, 'utf8'), 'resourcePacks:["vanilla","file/AveronSMP-next.zip","file/MyCustom.zip"]\n');
   assert.deepEqual(await fs.readdir(path.join(engine.game, 'resourcepacks')), ['AveronSMP-next.zip']);
 }));
+
+test('default key bindings are applied once and a later rebind is kept', () => fixture(async ({ engine, manifest }) => {
+  await fs.mkdir(engine.game, { recursive: true });
+  const options = path.join(engine.game, 'options.txt');
+  await fs.writeFile(options, 'fov:0.5\nkey_key.punchy_moves.emote_menu:key.keyboard.b\n');
+  manifest.keyBindings = { 'key_key.punchy_moves.emote_menu': 'key.keyboard.unknown', 'key_key.punchy_moves.camera_editor': 'key.keyboard.f7' };
+  await prepareMenu(engine, { manifest });
+  assert.equal(await fs.readFile(options, 'utf8'), 'fov:0.5\nkey_key.punchy_moves.emote_menu:key.keyboard.unknown\nkey_key.punchy_moves.camera_editor:key.keyboard.f7\n');
+  await fs.writeFile(options, 'key_key.punchy_moves.emote_menu:key.keyboard.g\n');
+  await prepareMenu(engine, { manifest });
+  assert.equal(await fs.readFile(options, 'utf8'), 'key_key.punchy_moves.emote_menu:key.keyboard.g\n');
+}));

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "averon-fancymenu-20261214-fluid-and-foolish",
+  "id": "averon-fancymenu-20261214-teclas-punchy-moves",
   "minecraft": "1.21.1",
   "files": [
     {
@@ -154,5 +154,16 @@
   "enabledResourcePacks": [
     "file/AveronSMP-2d12e857e7a0.zip",
     "file/Fluid-and-Foolish-1.0.1-f8c06622c0d4.zip"
-  ]
+  ],
+  "keyBindings": {
+    "key_key.punchy_moves.camera_toggle_v": "key.keyboard.unknown",
+    "key_key.punchy_moves.camera_editor": "key.keyboard.f7",
+    "key_key.punchy_moves.free_camera": "key.keyboard.unknown",
+    "key_key.punchy_moves.emote_menu": "key.keyboard.unknown",
+    "key_key.punchy_moves.first_person_menu": "key.keyboard.unknown",
+    "key_key.punchy_moves.emote.hello": "key.keyboard.unknown",
+    "key_key.punchy_moves.emote.hello_b": "key.keyboard.unknown",
+    "key_key.punchy_moves.emote.cool_emote": "key.keyboard.unknown",
+    "key_key.punchy_moves.emote.shuuba_dance": "key.keyboard.unknown"
+  }
 }
