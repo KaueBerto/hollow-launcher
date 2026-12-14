@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "averon-fancymenu-20261214-pack-2d12e857",
+  "id": "averon-fancymenu-20261214-fluid-and-foolish",
   "minecraft": "1.21.1",
   "files": [
     {
@@ -142,9 +142,17 @@
       "sha256": "0dce1f477a6c2478945f86beec25b2fd3ffb9444e6e088c3a911668968486ff7",
       "size": 39403765,
       "url": "https://painel.hollowsmp.com.br/hollow-packs/AveronSMP-2d12e857e7a0.zip"
+    },
+    {
+      "path": "resourcepacks/Fluid-and-Foolish-1.0.1-f8c06622c0d4.zip",
+      "kind": "resource-pack",
+      "sha256": "f8c06622c0d444fbc9737c590de3ccec2cad48c33771027127c3ab497bb68c64",
+      "size": 1881476,
+      "url": "https://painel.hollowsmp.com.br/hollow-packs/Fluid-and-Foolish-1.0.1-f8c06622c0d4.zip"
     }
   ],
   "enabledResourcePacks": [
-    "file/AveronSMP-2d12e857e7a0.zip"
+    "file/AveronSMP-2d12e857e7a0.zip",
+    "file/Fluid-and-Foolish-1.0.1-f8c06622c0d4.zip"
   ]
 }
