@@ -32,7 +32,9 @@ function validateManifest(manifest) {
 async function activateResourcePacks(engine, ids, previous) {
   const activated = new Set(previous || []);
   const pending = ids.filter(id => !activated.has(id));
-  if (!pending.length) return [...activated];
+  // Packs this launcher selected before and no longer ships give way to the new ones.
+  const retired = [...activated].filter(id => !ids.includes(id));
+  if (!pending.length && !retired.length) return [...activated];
   const options = path.join(engine.game, 'options.txt');
   await noLinks(engine.root, options);
   let original = '';
@@ -44,7 +46,11 @@ async function activateResourcePacks(engine, ids, previous) {
     try { selected = JSON.parse(matches[0][1]); } catch { throw Error('A seleção de resource packs em options.txt é inválida. As configurações foram preservadas.'); }
     if (!Array.isArray(selected) || selected.some(id => typeof id !== 'string')) throw Error('A seleção de resource packs é inválida.');
   }
-  for (const id of pending) if (!selected.includes(id)) selected.push(id);
+  // The replacement takes the old pack's place so the player's ordering is kept.
+  const at = selected.findIndex(id => retired.includes(id));
+  selected = selected.filter(id => !retired.includes(id));
+  const added = pending.filter(id => !selected.includes(id));
+  selected.splice(at < 0 ? selected.length : at, 0, ...added);
   const line = 'resourcePacks:' + JSON.stringify(selected);
   const newline = original.includes('\r\n') ? '\r\n' : '\n';
   const updated = matches.length ? original.replace(/^resourcePacks:[^\r\n]*/m, line) : original + (original && !original.endsWith('\n') ? newline : '') + line + newline;
@@ -61,6 +67,7 @@ async function activateResourcePacks(engine, ids, previous) {
     if (current !== original) { await fs.unlink(temporary); throw Error('As opções do jogo mudaram durante a preparação. Tente novamente.'); }
     await fs.rename(temporary, options);
   }
+  for (const id of retired) activated.delete(id);
   for (const id of pending) activated.add(id);
   return [...activated];
 }
@@ -175,6 +182,15 @@ async function prepareMenu(engine, { manifest } = {}) {
     await fs.writeFile(fml, text);
   }
   const activatedResourcePacks = await activateResourcePacks(engine, manifest.enabledResourcePacks || [], activatedBefore);
+  // Remove replaced pack files, but only the untouched ones this launcher installed.
+  for (const [name, sha256] of Object.entries(ownedPacks)) {
+    if (manifest.files.some(item => item.path === name) || !/^resourcepacks\/[A-Za-z0-9_.+-]+\.zip$/.test(name)) continue;
+    const file = path.join(engine.game, ...name.split('/'));
+    await noLinks(engine.root, file);
+    try { if (await hashFile(file, 'sha256') === sha256) await fs.unlink(file); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    delete ownedPacks[name];
+  }
   await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: true, activatedResourcePacks });
   return { downloaded, installed };
 }
