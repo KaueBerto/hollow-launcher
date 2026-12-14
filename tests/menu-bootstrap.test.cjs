@@ -159,3 +159,16 @@ test('a resource pack the launcher installed follows the manifest under the same
   await assert.rejects(prepareMenu(engine, { manifest: next }), /preservado/);
   assert.equal(await fs.readFile(pack, 'utf8'), 'player pack');
 }));
+
+test('a pack with a new name replaces the old selection in place and removes the old file', () => fixture(async ({ engine, manifest, bytes }) => {
+  addPack(manifest, bytes);
+  await prepareMenu(engine, { manifest });
+  const options = path.join(engine.game, 'options.txt');
+  await fs.writeFile(options, 'resourcePacks:["vanilla","file/AveronSMP-test.zip","file/MyCustom.zip"]\n');
+  const next = newVersion(manifest, bytes, manifest.files.length - 1, 'resourcepacks/AveronSMP-next.zip', 'server pack');
+  next.files.at(-1).url = 'https://painel.hollowsmp.com.br/hollow-packs/AveronSMP-next.zip';
+  next.enabledResourcePacks = ['file/AveronSMP-next.zip'];
+  await prepareMenu(engine, { manifest: next });
+  assert.equal(await fs.readFile(options, 'utf8'), 'resourcePacks:["vanilla","file/AveronSMP-next.zip","file/MyCustom.zip"]\n');
+  assert.deepEqual(await fs.readdir(path.join(engine.game, 'resourcepacks')), ['AveronSMP-next.zip']);
+}));
