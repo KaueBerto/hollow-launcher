@@ -28,6 +28,40 @@ function validateManifest(manifest) {
     if (item.url !== expected) throw Error('Origem do menu inválida.');
   }
   if (manifest.enabledResourcePacks !== undefined && (!Array.isArray(manifest.enabledResourcePacks) || manifest.enabledResourcePacks.some(id => !manifest.files.some(f => f.kind === 'resource-pack' && id === `file/${path.posix.basename(f.path)}`)))) throw Error('Seleção de texturas inválida.');
+  const keys = Object.entries(manifest.keyBindings || {});
+  if (keys.length > 100 || keys.some(([id, value]) => !/^key_key\.[a-z0-9_.]+$/.test(id) || !/^key\.(keyboard|mouse)\.[a-z0-9.]+$/.test(value))) throw Error('Teclas padrão inválidas.');
+}
+// Each default is written once, so a key the player rebinds afterwards stays theirs.
+async function applyKeyBindings(engine, bindings, previous) {
+  const applied = { ...previous };
+  const pending = Object.entries(bindings).filter(([id, value]) => applied[id] !== value);
+  if (!pending.length) return applied;
+  const options = path.join(engine.game, 'options.txt');
+  await noLinks(engine.root, options);
+  let original = '';
+  try { original = await fs.readFile(options, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const newline = original.includes('\r\n') ? '\r\n' : '\n';
+  const lines = original.split(/\r?\n/);
+  if (lines.at(-1) === '') lines.pop();
+  for (const [id, value] of pending) {
+    const at = lines.findIndex(line => line.startsWith(id + ':'));
+    if (at < 0) lines.push(`${id}:${value}`);
+    else lines[at] = `${id}:${value}`;
+    applied[id] = value;
+  }
+  const updated = lines.join(newline) + newline;
+  if (updated !== original) {
+    const backup = path.join(engine.root, 'options-before-menu-keys.txt');
+    await noLinks(engine.root, backup);
+    await fs.mkdir(engine.root, { recursive: true });
+    try { await fs.writeFile(backup, original, { flag: 'wx' }); } catch (error) { if (error.code !== 'EEXIST') throw error; }
+    const temporary = options + '.menu-pending';
+    await noLinks(engine.root, temporary);
+    await fs.mkdir(path.dirname(options), { recursive: true });
+    await fs.writeFile(temporary, updated);
+    await fs.rename(temporary, options);
+  }
+  return applied;
 }
 async function activateResourcePacks(engine, ids, previous) {
   const activated = new Set(previous || []);
@@ -168,7 +202,7 @@ async function prepareMenu(engine, { manifest } = {}) {
     if (item.kind === 'mod') owned[item.path] = item.sha256;
     if (item.kind === 'resource-pack') ownedPacks[item.path] = item.sha256;
     // Persist ownership after each JAR, so an interrupted first installation can resume safely.
-    await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: previous.fmlConfigured === true, activatedResourcePacks: activatedBefore });
+    await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: previous.fmlConfigured === true, activatedResourcePacks: activatedBefore, appliedKeys: previous.appliedKeys });
   }
   if (!previous.fmlConfigured) {
     const fml = path.join(engine.game, 'config/fml.toml');
@@ -191,7 +225,8 @@ async function prepareMenu(engine, { manifest } = {}) {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     delete ownedPacks[name];
   }
-  await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: true, activatedResourcePacks });
+  const appliedKeys = await applyKeyBindings(engine, manifest.keyBindings || {}, previous.appliedKeys);
+  await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: true, activatedResourcePacks, appliedKeys });
   return { downloaded, installed };
 }
 module.exports = { prepareMenu, validateManifest };
