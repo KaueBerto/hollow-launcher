@@ -126,6 +126,11 @@ for (const mode of document.querySelectorAll('[name=mode]')) mode.addEventListen
 $('#reset').addEventListener('click', () => { if (!current.busy) { clearTimeout(saveTimer); showDialog($('#confirm-reset')); } });
 $('#cancel-reset').addEventListener('click', () => closeDialog($('#confirm-reset')));
 $('#do-reset').addEventListener('click', () => { const selected = options(); closeDialog($('#confirm-reset')); execute(() => window.hollow.reset(selected)); });
+$('#open-options').addEventListener('click', () => showDialog($('#options')));
+$('#options-close').addEventListener('click', () => closeDialog($('#options')));
+for (const [selector, operation] of [['#options-logs', 'openLogs'], ['#options-folder', 'openGameFolder']]) {
+  $(selector).addEventListener('click', () => { closeDialog($('#options')); execute(() => window.hollow[operation]()); });
+}
 document.addEventListener('visibilitychange', () => {
   syncMusic();
   document.body.classList.toggle('paused', document.hidden);

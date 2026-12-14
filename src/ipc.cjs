@@ -1,9 +1,19 @@
 'use strict';
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const { installLandscape, landscapeInfo } = require('./landscape.cjs');
 
 function registerHandlers({ ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow, getUpdater, getMonitor, smoke }) {
   ipcMain.handle('launcher:open-logs', event => { trusted(event); shell.showItemInFolder(path.join(engine.root, 'game-launch.log')); return { ok: true }; });
+  ipcMain.handle('launcher:open-game-folder', async event => {
+    trusted(event);
+    return result(async () => {
+      await fs.mkdir(engine.game, { recursive: true });
+      const failure = await shell.openPath(engine.game);
+      if (failure) throw new Error('Não consegui abrir a pasta do jogo.');
+      return {};
+    });
+  });
   ipcMain.handle('launcher:landscape', async (event, options) => {
     trusted(event);
     return result(() => prepare(async () => {
