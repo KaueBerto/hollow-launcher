@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.30 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.59.jar`, sem alterações.
+O launcher 2.9.31 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.60.jar`, sem alterações.
 
-SHA-256: `7a56648bdbdd9afea9ffd6249c6a2312157325a7afcc411304591f247e5ed444`.
+SHA-256: `404c01bcbb68f3f2c0cc64550d328918e473e31888cd1916e63c11d7faf3ea1b`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.59-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.60-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -124,3 +124,11 @@ Cliente e servidor precisam executar 0.58. Instalar o JAR na VPS exige reiniciar
 - Quem tem VIP de nível maior ativo não gasta código de nível menor (o código continua válido).
 
 Cliente e servidor precisam executar 0.59. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.60 / launcher 2.9.31
+
+- Novo TAB do Averon, com a logo e as cores do launcher, animações de abertura e espaço para mais de 100 jogadores (a lista do Minecraft parava em 80).
+- Linhas próprias para VIP 1 e VIP 2, com selo.
+- Tema de Natal automático de 1º de dezembro a 6 de janeiro.
+
+Cliente e servidor precisam executar 0.60. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
