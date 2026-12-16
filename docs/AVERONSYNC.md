@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.31 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.60.jar`, sem alterações.
+O launcher 2.9.32 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.61.jar`, sem alterações.
 
-SHA-256: `404c01bcbb68f3f2c0cc64550d328918e473e31888cd1916e63c11d7faf3ea1b`.
+SHA-256: `3286a89f7dad726c9b4984ec6591eb917a535c456c577212d05f68209c48c46b`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.60-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.61-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -132,3 +132,9 @@ Cliente e servidor precisam executar 0.59. Instalar o JAR na VPS exige reiniciar
 - Tema de Natal automático de 1º de dezembro a 6 de janeiro.
 
 Cliente e servidor precisam executar 0.60. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.61 / launcher 2.9.32
+
+- TAB sem as cabeças das skins.
+
+Cliente e servidor precisam executar 0.61. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
