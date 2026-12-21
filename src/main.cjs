@@ -52,7 +52,9 @@ async function result(operation) {
   try { return { ok: true, ...await operation() }; }
   catch (error) {
     if (error.code === 'LANDSCAPE_SELECTION_REQUIRED') return { ok: false, code: error.code, choices: error.choices };
-    try { await fs.mkdir(engine.root, { recursive: true }); await fs.writeFile(path.join(engine.root, 'launcher-error.log'), error.stack || String(error)); } catch {}
+    const details = [error.stack || String(error)];
+    for (let cause = error.cause; cause; cause = cause.cause) details.push(`\nCaused by:\n${cause.stack || String(cause)}`);
+    try { await fs.mkdir(engine.root, { recursive: true }); await fs.writeFile(path.join(engine.root, 'launcher-error.log'), details.join('')); } catch {}
     return { ok: false, error: error.message || 'Não foi possível concluir. Tente novamente.' };
   }
 }

@@ -5,13 +5,36 @@ const { exists, hashFile } = require('./core/files.cjs');
 const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { createWriteStream } = require('node:fs');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const runFile = promisify(execFile);
+
+// Windows curl uses the system networking stack, which can succeed when
+// Electron's Node connector times out. Keep TLS verification enabled.
+async function windowsJson(url) {
+  const { stdout } = await runFile('curl.exe', ['--fail', '--silent', '--show-error', '--location', '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '20', '--max-time', '90', url], { windowsHide: true, timeout: 95000, maxBuffer: 32 * 1024 * 1024 });
+  return JSON.parse(stdout);
+}
 
 async function jsonFrom(engine, url) {
   if (new URL(url).protocol !== 'https:') throw new Error('O download exige HTTPS.');
-  const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
-  if (!response.ok) throw new Error(`Servidor de download respondeu ${response.status}. Tente novamente.`);
-  if (new URL(response.url).protocol !== 'https:') throw new Error('Redirecionamento de download inválido.');
-  return response.json();
+  let lastError;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw new Error(`Servidor de download respondeu ${response.status}. Tente novamente.`);
+      if (new URL(response.url).protocol !== 'https:') throw new Error('Redirecionamento de download inválido.');
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+      if (process.platform === 'win32' && error instanceof TypeError && attempt === 0) {
+        try { return await windowsJson(url); } catch (fallbackError) { lastError = fallbackError; }
+      }
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 1500));
+    }
+  }
+  const cause = lastError?.cause?.code || lastError?.cause?.message || lastError?.message || 'erro desconhecido';
+  throw new Error(`Não consegui consultar ${new URL(url).hostname} após 4 tentativas (${cause}).`, { cause: lastError });
 }
 async function download(engine, url, destination, expected, algorithm = 'sha1', onProgress) {
   if (new URL(url).protocol !== 'https:') throw new Error('O download exige HTTPS.');
