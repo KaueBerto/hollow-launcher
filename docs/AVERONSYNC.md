@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.32 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.61.jar`, sem alterações.
+O launcher 2.9.34 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.62.jar`, sem alterações.
 
-SHA-256: `3286a89f7dad726c9b4984ec6591eb917a535c456c577212d05f68209c48c46b`.
+SHA-256: `a2042b9441f80e69f72a931d4b0626fe2ce6e1e8c2b4813f7a5c90dd2194a2ad`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.61-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.62-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -138,3 +138,11 @@ Cliente e servidor precisam executar 0.60. Instalar o JAR na VPS exige reiniciar
 - TAB sem as cabeças das skins.
 
 Cliente e servidor precisam executar 0.61. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.62 / launcher 2.9.34
+
+- Fila do site: VIP e whitelist chegam automaticamente.
+- Whitelist própria do AveronSync por apelido (`/averon whitelist add|remove|list|on|off|reload`), no lugar do mod Offline Whitelist.
+- VIP de nível 1 a 9 com duração em dias, e cores novas por nível na lista TAB.
+
+Cliente e servidor precisam executar 0.62. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
