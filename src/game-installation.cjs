@@ -18,15 +18,33 @@ async function javaWorks(engine) {
   });
 }
 
+// The Adoptium API goes offline now and then; the very same Temurin files are
+// published on GitHub, which also reports their SHA-256.
+async function javaPackage(engine) {
+  const { adoptiumName: os, adoptiumArchitecture: arch } = engine.system;
+  const missing = `Não encontrei o Java 21 para ${engine.system.windows ? 'Windows' : engine.system.mac ? 'macOS' : 'Linux'}.`;
+  let primaryError;
+  try {
+    const metadata = await engine.jsonFrom(`https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=${arch}&image_type=jre&os=${os}&vendor=eclipse`);
+    const archive = metadata[0]?.binary?.package;
+    if (archive?.link && archive.checksum) return archive;
+    primaryError = new Error(missing);
+  } catch (error) { primaryError = error; }
+  const release = await engine.jsonFrom('https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest').catch(() => { throw primaryError; });
+  const name = new RegExp(`^OpenJDK21U-jre_${arch}_${os}_hotspot_[\\d._]+\\.(zip|tar\\.gz)$`);
+  const asset = release?.assets?.find(entry => name.test(entry.name));
+  const checksum = /^sha256:([0-9a-f]{64})$/i.exec(asset?.digest || '')?.[1];
+  if (!checksum || !asset.browser_download_url) throw primaryError;
+  return { link: asset.browser_download_url, checksum };
+}
+
 async function installJava(engine) {
   if (await javaWorks(engine)) return;
   // A previous extraction may have been interrupted after bin/java appeared.
   // Never trust that single file: replace only the launcher-managed runtime.
   await fs.rm(path.join(engine.root, 'runtime'), { recursive: true, force: true });
   engine.progress('Baixando Java 21…');
-  const metadata = await engine.jsonFrom(`https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=${engine.system.adoptiumArchitecture}&image_type=jre&os=${engine.system.adoptiumName}&vendor=eclipse`);
-  const archive = metadata[0]?.binary?.package;
-  if (!archive?.link || !archive.checksum) throw new Error(`Não encontrei o Java 21 para ${engine.system.windows ? 'Windows' : engine.system.mac ? 'macOS' : 'Linux'}.`);
+  const archive = await javaPackage(engine);
   const archiveFile = path.join(engine.root, 'downloads', engine.system.archiveName);
   await engine.download(archive.link, archiveFile, archive.checksum, 'sha256', (done, total) => engine.progress('Baixando Java 21…', done, total));
   engine.progress('Preparando Java 21…');
@@ -135,4 +153,4 @@ async function install(engine) {
   await writeJson(path.join(engine.root, 'ready.json'), { minecraft: MC, neoforge: NF, launcher: 'electron', created: new Date().toISOString() });
   engine.progress('Instalação concluída.', 1, 1);
 }
-module.exports = { installJava, libraries, installer, ensureServerList, install };
+module.exports = { installJava, libraries, installer, ensureServerList, install, javaPackage };
