@@ -59,6 +59,8 @@ body.paused .startup-logo, body.paused .startup-loader span { animation-play-sta
 #options { width: 380px; }
 .option-row { display: flex; align-items: center; gap: 12px; width: 100%; height: 42px; margin-bottom: 8px; padding: 0 14px; font-size: 12px; text-align: left; background: #101713; border: 1px solid #ffffff1f; border-radius: 6px; }
 .option-row:hover:enabled { border-color: var(--accent); color: var(--gold-light); }
+.options-location { margin: -2px 0 10px; font-size: 10px; opacity: .65; overflow-wrap: anywhere; }
+.option-row[hidden], .options-location[hidden] { display: none; }
 .option-row svg, .options-button svg { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .options-button { position: absolute; right: 26px; bottom: 26px; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px; font-size: 13px; background: #0b100dd9; border: 1px solid #ffffff26; border-radius: 6px; }
 .options-button:hover { color: var(--gold-light); border-color: var(--accent); }

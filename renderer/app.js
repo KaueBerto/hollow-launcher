@@ -49,6 +49,8 @@ function render() {
     $('#landscape-size').textContent = `${format(current.landscapeInfo.bytes)} para baixar · ${format(current.landscapeInfo.unpackedBytes)} no disco`;
     $('#landscape-size').title = `Mantenha cerca de ${format(current.landscapeInfo.temporaryBytes)} livres durante o download e a instalação.`;
   }
+  $('#options-move').hidden = $('#options-location').hidden = !current.canMoveData;
+  $('#options-location').textContent = current.dataFolder ? `Jogo em: ${current.dataFolder}` : '';
   const startup = current.startup || { visible: true, kind: 'checking' };
   if (wasStartup && !startup.visible && document.body.classList.contains('entered') && !reducedMotion.matches) document.body.classList.add('entering');
   wasStartup = Boolean(startup.visible);
@@ -76,7 +78,7 @@ function render() {
   $('#logout').hidden = !microsoft || !current.account || current.busy || current.gameRunning;
   $('#cancel-login').hidden = !current.authPending;
   $('#play').textContent = current.authPending ? 'AGUARDANDO LOGIN…' : current.busy ? 'PREPARANDO…' : current.gameRunning ? 'JOGO ABERTO' : microsoft && !current.account ? 'ENTRAR E JOGAR' : !current.ready ? 'INSTALAR E JOGAR' : 'JOGAR';
-  for (const element of document.querySelectorAll('#reset, #play, #nickname, #ram, [name=mode]')) element.disabled = updating || current.busy || element.id === 'play' && current.gameRunning;
+  for (const element of document.querySelectorAll('#reset, #play, #nickname, #ram, #options-move, [name=mode]')) element.disabled = updating || current.busy || element.id === 'play' && current.gameRunning;
   $('#ram').disabled ||= !memoryReady;
   $('#play').disabled ||= !memoryReady;
   $('#close').disabled = current.busy || updating;
@@ -128,7 +130,7 @@ $('#cancel-reset').addEventListener('click', () => closeDialog($('#confirm-reset
 $('#do-reset').addEventListener('click', () => { const selected = options(); closeDialog($('#confirm-reset')); execute(() => window.hollow.reset(selected)); });
 $('#open-options').addEventListener('click', () => showDialog($('#options')));
 $('#options-close').addEventListener('click', () => closeDialog($('#options')));
-for (const [selector, operation] of [['#options-logs', 'openLogs'], ['#options-folder', 'openGameFolder']]) {
+for (const [selector, operation] of [['#options-logs', 'openLogs'], ['#options-folder', 'openGameFolder'], ['#options-move', 'moveData']]) {
   $(selector).addEventListener('click', () => { closeDialog($('#options')); execute(() => window.hollow[operation]()); });
 }
 document.addEventListener('visibilitychange', () => {

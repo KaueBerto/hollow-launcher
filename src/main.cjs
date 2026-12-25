@@ -1,8 +1,9 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Tray, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Tray, Menu, safeStorage, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { Engine, SERVER } = require('./engine.cjs');
+const { readLocation, writeLocation } = require('./data-location.cjs');
 const { GameWindow } = require('./game-window.cjs');
 const { MicrosoftAuth } = require('./microsoft-auth.cjs');
 const { queryServerAddress, ServerMonitor } = require('./server-status.cjs');
@@ -67,7 +68,16 @@ async function prepare(operation) {
 app.whenReady().then(async () => {
   const testRoot = (smoke || integration) && verifyRootIndex >= 0 ? path.resolve(process.argv[verifyRootIndex + 1]) : undefined;
   if ((smoke || integration) && !testRoot) throw new Error('As verificações exigem --test-root para isolar os dados do jogador.');
-  engine = new Engine({ root: testRoot, assets: app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '..', 'assets'), report: update => publish(update) });
+  // Only Windows lets the player move the game folder; see data-location.cjs.
+  const locationPointer = !testRoot && process.platform === 'win32' ? path.join(app.getPath('userData'), 'data-location.json') : null;
+  let movedRoot = locationPointer ? await readLocation(locationPointer) : null;
+  if (movedRoot && !await fs.access(movedRoot).then(() => true, () => false)) {
+    const choice = dialog.showMessageBoxSync({ type: 'warning', title: 'AVERON SMP', buttons: ['Fechar', 'Usar a pasta padrão'], defaultId: 0, cancelId: 0, message: 'A pasta do jogo não foi encontrada.', detail: `${movedRoot}\n\nSe ela fica em um HD externo ou outro disco, conecte o disco e abra o launcher de novo. A pasta padrão fica no disco C e baixaria o jogo outra vez.` });
+    if (choice !== 1) { app.exit(0); return; }
+    await writeLocation(locationPointer, null);
+    movedRoot = null;
+  }
+  engine = new Engine({ root: testRoot || movedRoot || undefined, assets: app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '..', 'assets'), report: update => publish(update) });
   microsoft = new MicrosoftAuth({ root: engine.root, storage: safeStorage, openBrowser: url => shell.openExternal(url), report: publish });
   if (integration) {
     await engine.install();
@@ -75,7 +85,7 @@ app.whenReady().then(async () => {
     await fs.writeFile(path.join(engine.root, 'electron-verified.txt'), 'Instalação e argumentos do motor JavaScript: OK\n');
     app.exit(0); return;
   }
-  require('./ipc.cjs').registerHandlers({ ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow: () => window, getUpdater: () => launcherUpdate, getMonitor: () => serverMonitor, smoke });
+  require('./ipc.cjs').registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow: () => window, getUpdater: () => launcherUpdate, getMonitor: () => serverMonitor, smoke });
   window = new BrowserWindow({
     width: smoke ? 1160 : 380, height: smoke ? 650 : 440, resizable: false, maximizable: false, frame: false,
     backgroundColor: '#0d120f', show: false, autoHideMenuBar: true,

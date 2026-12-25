@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('hollow', Object.freeze({
   play: options => ipcRenderer.invoke('launcher:play', options),
   openLogs: () => ipcRenderer.invoke('launcher:open-logs'),
   openGameFolder: () => ipcRenderer.invoke('launcher:open-game-folder'),
+  moveData: () => ipcRenderer.invoke('launcher:move-data'),
   reset: options => ipcRenderer.invoke('launcher:reset', options),
   landscape: options => ipcRenderer.invoke('launcher:landscape', options),
   checkUpdate: () => ipcRenderer.invoke('launcher:update-check'),
