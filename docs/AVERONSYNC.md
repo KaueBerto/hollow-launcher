@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.35 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.63.jar`, sem alterações.
+O launcher 2.9.38 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.64.jar`, sem alterações.
 
-SHA-256: `a2042b9441f80e69f72a931d4b0626fe2ce6e1e8c2b4813f7a5c90dd2194a2ad`.
+SHA-256: `f70732376cd629bcc6916d2f4b8498c1c868669f9ce18fc1c5b3ccd93dc03892`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.63-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.64-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -154,3 +154,11 @@ Cliente e servidor precisam executar 0.62. Instalar o JAR na VPS exige reiniciar
 - Nome animado em roxo no TAB a partir do VIP 3.
 
 Cliente e servidor precisam executar 0.63. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.64 / launcher 2.9.38
+
+- Cosméticos de inverno, exclusivos do Averon: gorro, ushanka e abafador com cachecol, em quatro cores, no slot da cabeça do Curios (junto com o capacete).
+- Botas de Ski no slot normal das botas: Velocidade II ao pisar em qualquer gelo.
+- Itens da aba Cosméticos Averon do criativo ou por `/give`, sem receita e sem armadura.
+
+Cliente e servidor precisam executar 0.64. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
