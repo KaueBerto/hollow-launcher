@@ -7,7 +7,7 @@ const { readLocation, targetFor, planMove, moveData } = require('../src/data-loc
 
 const exists = file => fs.access(file).then(() => true, () => false);
 async function fixture(run) {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'averon-location-'));
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'averon-location-')));
   const from = path.join(base, 'local', 'HollowSMP');
   await fs.mkdir(path.join(from, 'game', 'saves'), { recursive: true });
   await fs.writeFile(path.join(from, 'launcher-settings.json'), '{"nickname":"Aldeao"}');
