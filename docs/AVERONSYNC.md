@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.39 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.65.jar`, sem alterações.
+O launcher 2.9.40 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.67.jar`, sem alterações.
 
-SHA-256: `cc1c8cea49a155ea66af4df5c4b694713baf865589c22442d8c29714b2ddb3b4`.
+SHA-256: `e02b1c415aa4a866bb4466d50e4ba6a18103ea524357653899ad2b88ba7d72ab`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.65-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.67-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -169,3 +169,10 @@ Cliente e servidor precisam executar 0.64. Instalar o JAR na VPS exige reiniciar
 - Sem apito: chamado pelo menu G ou `/cavalo chamar`, vem correndo de fora da visão. Shift só desce; guardar pela roda (Shift + botão direito), menu G ou `/cavalo guardar`.
 
 Cliente e servidor precisam executar 0.65. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.67 / launcher 2.9.40
+
+- Cavalo e Parro com nome e casa (menu G, `/cavalo` e `/parro`), placa da baia e manta pintada com corante.
+- Montarias convivem, recebem o dono em casa e têm animações novas; OP e `/vanish` sem animação de entrada.
+
+Cliente e servidor precisam executar 0.67. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
