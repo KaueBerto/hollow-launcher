@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.40 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.67.jar`, sem alterações.
+O launcher 2.9.41 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.68.jar`, sem alterações.
 
-SHA-256: `e02b1c415aa4a866bb4466d50e4ba6a18103ea524357653899ad2b88ba7d72ab`.
+SHA-256: `e1348af34ebffeee3018b9b5555735b0d98861282cf056f864225577a1dd3f1b`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.67-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.68-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -176,3 +176,10 @@ Cliente e servidor precisam executar 0.65. Instalar o JAR na VPS exige reiniciar
 - Montarias convivem, recebem o dono em casa e têm animações novas; OP e `/vanish` sem animação de entrada.
 
 Cliente e servidor precisam executar 0.67. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.68 / launcher 2.9.41
+
+- Parro com roda de ordens (Shift + clique direito), "Morar aqui" na hora e 10 skins de aves no menu G.
+- Pelagem Infernal (só OP) e correções nas reações do cavalo.
+
+Cliente e servidor precisam executar 0.68. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
