@@ -1,8 +1,8 @@
 # AveronSync no launcher
 
-O launcher 2.9.41 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.68.jar`, sem alterações.
+O launcher 2.9.42 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.69.jar`, sem alterações.
 
-SHA-256: `e1348af34ebffeee3018b9b5555735b0d98861282cf056f864225577a1dd3f1b`.
+SHA-256: `df7af6998e0f4fd8029714dd2c1dda633c69de79cd21d9c7667e38f27f9eb6f2`.
 
 O fork mantém os IDs `automodpack` e `automodpack_mod`. Por isso, não pode coexistir com o AutoModpack original. A integração identifica o ID nos metadados NeoForge, inclusive se alguém renomear o JAR, e preserva uma cópia antes de retirá-lo de `mods`.
 
@@ -22,7 +22,7 @@ O servidor precisa usar o protocolo compatível com esse fork. A integração no
 
 ## Código correspondente
 
-O arquivo `vendor/averonsync/AveronSync-0.68-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
+O arquivo `vendor/averonsync/AveronSync-0.69-source.zip` contém os fontes correspondentes desta versão, incluindo Gradle, instruções de compilação, licenças, fila VIP e starter kits do fork. Ele acompanha o instalador em `resources/licenses` e o ZIP de distribuição em `licenses`. O AutoModpack 5.x e a ponte Java permanecem apenas como dependências da migração antiga.
 
 ## AveronSync 0.11 / launcher 2.8.4
 
@@ -183,3 +183,10 @@ Cliente e servidor precisam executar 0.67. Instalar o JAR na VPS exige reiniciar
 - Pelagem Infernal (só OP) e correções nas reações do cavalo.
 
 Cliente e servidor precisam executar 0.68. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## AveronSync 0.69 / launcher 2.9.42
+
+- Quem está suspenso ou banido no site não entra no servidor e é desconectado se já estiver dentro.
+- A whitelist é conferida de novo antes de o jogador entrar.
+
+Cliente e servidor precisam executar 0.69. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
