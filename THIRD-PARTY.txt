@@ -58,10 +58,6 @@ MP3 fornecido pelo responsável pelo servidor. Direitos dos respectivos titulare
 Referência: https://www.youtube.com/watch?v=r1PzSzxMDXk
 
 Menu do Minecraft (somente cliente):
-FancyMenu 3.9.14 e Drippy Loading Screen 3.1.5: Keksuccino, DSMSLv3.1.
-https://github.com/Keksuccino/FancyMenu
-Konkrete 1.9.9: Keksuccino, Apache-2.0.
-Melody 1.0.10: Keksuccino, MIT.
 WaterMedia 3.0.0.23: WaterMediaTeam/SrRapero720, PolyForm Strict 1.0.0.
 https://github.com/WaterMediaTeam/watermedia
 WaterMedia Binaries 3.0.0.6: avisos e licenças preservados no JAR original.

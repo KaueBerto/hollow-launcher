@@ -1,5 +1,7 @@
 # Menu do Minecraft desde a primeira abertura
 
+**Desde a 2.9.44** o menu inicial é do próprio mod AveronOrigins (1.16.0 em diante). O launcher deixou de instalar FancyMenu, Konkrete, Melody e os dois JARs do Drippy Loading Screen, e apaga os que ele mesmo instalou (`retiredMods` no manifesto, conferidos por SHA256). Se `fml.toml` ainda pedir a janela do Drippy, ela volta para `fmlearlywindow`. Os arquivos em `config/fancymenu` ficam, sem uso. O texto abaixo sobre FancyMenu e Drippy descreve as versões anteriores.
+
 O launcher prepara o menu AVERON antes de iniciar o Java, inclusive em uma instalação nova que ainda não conectou ao servidor. O perfil de origem foi `ModrinthApp/profiles/Dev`, fornecido pelo responsável pelo servidor.
 
 Inclui FancyMenu 3.9.14, Konkrete 1.9.9, Melody 1.0.10, Drippy Loading Screen 3.1.5 com seu early-window provider e WaterMedia 3.0.0.23 com Binaries 3.0.0.6. São as versões NeoForge do perfil para Minecraft 1.21.1. Esses arquivos são exclusivos do cliente; nenhum foi instalado no servidor Minecraft.

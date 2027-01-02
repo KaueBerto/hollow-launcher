@@ -24,10 +24,7 @@ async function fixture(callback) {
 }
 test('fresh menu installs before first launch; subsequent offline launches do not download or reset player settings', () => fixture(async ({ engine, manifest, calls }) => {
   await fs.mkdir(path.join(engine.game, 'config'), { recursive: true });
-  await fs.writeFile(path.join(engine.game, 'config/fml.toml'), 'earlyWindowProvider = "fmlearlywindow"\nmaxThreads = 8\n');
   assert.equal((await prepareMenu(engine, { manifest })).installed, 3);
-  const fml = await fs.readFile(path.join(engine.game, 'config/fml.toml'), 'utf8');
-  assert.match(fml, /drippy_early_window/); assert.match(fml, /maxThreads = 8/);
   await fs.writeFile(path.join(engine.game, manifest.files[1].path), 'player custom menu');
   await fs.writeFile(path.join(engine.game, 'options.txt'), 'renderDistance:20');
   assert.equal((await prepareMenu(engine, { manifest })).downloaded, 0); assert.equal(calls(), 3);
@@ -184,3 +181,35 @@ test('default key bindings are applied once and a later rebind is kept', () => f
   await prepareMenu(engine, { manifest });
   assert.equal(await fs.readFile(options, 'utf8'), 'key_key.punchy_moves.emote_menu:key.keyboard.g\n');
 }));
+
+test('retired menu mods leave, the game window goes back to NeoForge, and nothing else changes', () => fixture(async ({ engine, manifest, calls }) => {
+  await prepareMenu(engine, { manifest });
+  const fml = path.join(engine.game, 'config/fml.toml'), mods = path.join(engine.game, 'mods');
+  await fs.writeFile(fml, '#Early window provider\r\nearlyWindowProvider = "drippy_early_window"\r\nmaxThreads = 8\r\n');
+  await fs.writeFile(path.join(mods, 'player.jar'), 'player mod');
+  const [mod, layout] = manifest.files;
+  const next = { ...manifest, files: [manifest.files[2]], retiredMods: [{ path: mod.path, sha256: mod.sha256 }] };
+  const downloaded = calls();
+  assert.equal((await prepareMenu(engine, { manifest: next })).removed, 1);
+  assert.deepEqual(await fs.readdir(mods), ['player.jar']);
+  assert.equal(await fs.readFile(fml, 'utf8'), '#Early window provider\r\nearlyWindowProvider = "fmlearlywindow"\r\nmaxThreads = 8\r\n');
+  assert.equal(await fs.readFile(path.join(engine.game, layout.path), 'utf8'), 'layout');
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(engine.root, 'menu-defaults-installed.json'))).ownedMods, {});
+  assert.equal((await prepareMenu(engine, { manifest: next })).removed, 0);
+  assert.equal(calls(), downloaded);
+}));
+test('a retired mod the player changed stays, and so does another choice of early window', () => fixture(async ({ engine, manifest }) => {
+  await prepareMenu(engine, { manifest });
+  const [mod] = manifest.files, file = path.join(engine.game, mod.path), fml = path.join(engine.game, 'config/fml.toml');
+  await fs.writeFile(file, 'edited by player');
+  await fs.writeFile(fml, 'earlyWindowProvider = "other"\n');
+  await prepareMenu(engine, { manifest: { ...manifest, files: manifest.files.slice(1), retiredMods: [{ path: mod.path, sha256: mod.sha256 }] } });
+  assert.equal(await fs.readFile(file, 'utf8'), 'edited by player');
+  assert.equal(await fs.readFile(fml, 'utf8'), 'earlyWindowProvider = "other"\n');
+}));
+test('the shipped manifest retires the five menu mods and installs none of them', async () => {
+  const manifest = JSON.parse(await fs.readFile(path.join(__dirname, '../assets/menu-bootstrap-manifest.json'), 'utf8'));
+  validateManifest(manifest);
+  assert.equal(manifest.retiredMods.length, 5);
+  assert(!manifest.files.some(item => /fancymenu|drippy|konkrete|melody/.test(item.path)));
+});

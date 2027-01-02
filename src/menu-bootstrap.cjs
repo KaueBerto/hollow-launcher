@@ -28,6 +28,8 @@ function validateManifest(manifest) {
     if (item.url !== expected) throw Error('Origem do menu inválida.');
   }
   if (manifest.enabledResourcePacks !== undefined && (!Array.isArray(manifest.enabledResourcePacks) || manifest.enabledResourcePacks.some(id => !manifest.files.some(f => f.kind === 'resource-pack' && id === `file/${path.posix.basename(f.path)}`)))) throw Error('Seleção de texturas inválida.');
+  const retired = manifest.retiredMods ?? [];
+  if (!Array.isArray(retired) || retired.length > 100 || retired.some(item => !/^mods\/[A-Za-z0-9_.+-]+\.jar$/.test(item?.path) || !/^[a-f0-9]{64}$/.test(item.sha256) || names.has(item.path.toLowerCase()))) throw Error('Lista de mods retirados inválida.');
   const keys = Object.entries(manifest.keyBindings || {});
   if (keys.length > 100 || keys.some(([id, value]) => !/^key_key\.[a-z0-9_.]+$/.test(id) || !/^key\.(keyboard|mouse)\.[a-z0-9.]+$/.test(value))) throw Error('Teclas padrão inválidas.');
 }
@@ -62,6 +64,33 @@ async function applyKeyBindings(engine, bindings, previous) {
     await fs.rename(temporary, options);
   }
   return applied;
+}
+// Mods this launcher used to install and no longer ships. Only the exact files it installed are deleted.
+async function retireMods(engine, retired, owned, hashFile) {
+  let removed = 0;
+  for (const { path: name, sha256 } of retired) {
+    const file = path.join(engine.game, ...name.split('/'));
+    await noLinks(engine.root, file);
+    try { if (await hashFile(file, 'sha256') === sha256) { await fs.unlink(file); removed++; } }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    delete owned[name];
+  }
+  return removed;
+}
+// Without Drippy the game has to open with the window of NeoForge itself; any other choice is the player's.
+async function restoreEarlyWindow(engine) {
+  const mods = await fs.readdir(path.join(engine.game, 'mods')).catch(error => { if (error.code === 'ENOENT') return []; throw error; });
+  if (mods.some(name => name.startsWith('drippyloadingscreen-earlywindow') && name.endsWith('.jar'))) return;
+  const fml = path.join(engine.game, 'config/fml.toml');
+  await noLinks(engine.root, fml);
+  let text;
+  try { text = await fs.readFile(fml, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return; throw error; }
+  const updated = text.replace(/^(earlyWindowProvider\s*=\s*)"drippy_early_window"/m, '$1"fmlearlywindow"');
+  if (updated === text) return;
+  const temporary = fml + '.menu-pending';
+  await noLinks(engine.root, temporary);
+  await fs.writeFile(temporary, updated);
+  await fs.rename(temporary, fml);
 }
 async function activateResourcePacks(engine, ids, previous) {
   const activated = new Set(previous || []);
@@ -202,19 +231,10 @@ async function prepareMenu(engine, { manifest } = {}) {
     if (item.kind === 'mod') owned[item.path] = item.sha256;
     if (item.kind === 'resource-pack') ownedPacks[item.path] = item.sha256;
     // Persist ownership after each JAR, so an interrupted first installation can resume safely.
-    await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: previous.fmlConfigured === true, activatedResourcePacks: activatedBefore, appliedKeys: previous.appliedKeys });
+    await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, activatedResourcePacks: activatedBefore, appliedKeys: previous.appliedKeys });
   }
-  if (!previous.fmlConfigured) {
-    const fml = path.join(engine.game, 'config/fml.toml');
-    await noLinks(engine.root, fml);
-    let text = '';
-    try { text = await fs.readFile(fml, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const provider = /^earlyWindowProvider\s*=\s*"([^"]*)"/m.exec(text);
-    if (!provider) text = 'earlyWindowProvider = "drippy_early_window"\n' + text;
-    else if (provider[1] === 'fmlearlywindow') text = text.replace(/^earlyWindowProvider[^\r\n]*/m, 'earlyWindowProvider = "drippy_early_window"');
-    await fs.mkdir(path.dirname(fml), { recursive: true });
-    await fs.writeFile(fml, text);
-  }
+  const removed = await retireMods(engine, manifest.retiredMods || [], owned, hashFile);
+  await restoreEarlyWindow(engine);
   const activatedResourcePacks = await activateResourcePacks(engine, manifest.enabledResourcePacks || [], activatedBefore);
   // Remove replaced pack files, but only the untouched ones this launcher installed.
   for (const [name, sha256] of Object.entries(ownedPacks)) {
@@ -226,7 +246,7 @@ async function prepareMenu(engine, { manifest } = {}) {
     delete ownedPacks[name];
   }
   const appliedKeys = await applyKeyBindings(engine, manifest.keyBindings || {}, previous.appliedKeys);
-  await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, fmlConfigured: true, activatedResourcePacks, appliedKeys });
-  return { downloaded, installed };
+  await saveReceipt({ id: manifest.id, ownedMods: owned, ownedPacks, activatedResourcePacks, appliedKeys });
+  return { downloaded, installed, removed };
 }
 module.exports = { prepareMenu, validateManifest };

@@ -1,6 +1,6 @@
 # AveronSync no launcher
 
-O launcher 2.9.43 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.69.jar`, sem alterações.
+O launcher 2.9.44 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.69.jar`, sem alterações.
 
 SHA-256: `df7af6998e0f4fd8029714dd2c1dda633c69de79cd21d9c7667e38f27f9eb6f2`.
 
@@ -199,3 +199,7 @@ Cliente e servidor precisam executar 0.69. Instalar o JAR na VPS exige reiniciar
 - Testes com o programa de entrega de verdade: `scripts/pack-ahead-e2e.cjs` e `scripts/pack-ahead-load.cjs`.
 
 O Minecraft da VPS não precisa reiniciar por causa desta versão.
+
+## Launcher 2.9.44, com o mesmo AveronSync 0.69
+
+Só tira o FancyMenu, o Drippy e as bibliotecas deles; veja [MENU.md](MENU.md). Não exige troca na VPS.

@@ -9,7 +9,7 @@
 
 O fundo usa a paisagem Minecraft fornecida pelo responsável do Averon, com escurecimento para leitura, névoa e partículas douradas discretas. A identidade AVERON combina a logo voxel com dourado, vermelho, pedra e verde; mantém Monocraft em negrito e flutuação suave da logo. O painel consulta o servidor diretamente: números na captura são ilustrativos e variam na execução.
 
-O Minecraft já abre com o menu AVERON personalizado desde a primeira execução. O launcher prepara FancyMenu, a tela de carregamento e o vídeo de fundo antes de abrir o jogo, com cache e verificação de integridade. Veja [menu e instalação inicial](docs/MENU.md).
+O Minecraft já abre com o menu AVERON personalizado desde a primeira execução. Ele é feito pelo próprio AveronOrigins; o launcher prepara as texturas e as teclas antes de abrir o jogo, com cache e verificação de integridade. Veja [menu e instalação inicial](docs/MENU.md).
 
 ## Baixar e jogar
 
