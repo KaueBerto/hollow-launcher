@@ -72,6 +72,10 @@ main { position: relative; z-index: 1; height: 596px; }
 .server-status[data-state="unknown"] .server-dot { background: #cc9b82; }
 #refresh-server { margin-left: auto; width: 24px; height: 24px; padding: 5px; }
 #refresh-server svg { width: 14px; height: 14px; }
+/* Takes the place of the details line, so the controls below never move. */
+#wait-server { display: block; margin: 3px 0 0 13px; padding: 0; line-height: 16px; color: var(--gold-light); white-space: nowrap; }
+#wait-server[hidden], #server-details[hidden] { display: none; }
+.option-check { margin-top: 0; cursor: pointer; }
 #server-details { margin: 3px 0 0 13px; color: var(--muted); line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .controls { position: absolute; left: 61px; top: 234px; width: 244px; }
 .account-icon { width: 18px; height: 18px; flex-shrink: 0; margin-right: 12px; fill: var(--ink); }
@@ -139,6 +143,8 @@ progress:not([value]), progress:not([value])::-webkit-progress-bar { background:
 @keyframes progress-travel { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
 .progress-area.finishing progress::-webkit-progress-value { background: var(--gold-light); }
 .progress-area.finishing #status { color: var(--gold-light); }
+.progress-area progress[hidden] { display: none; }
+.progress-area progress[hidden] + #status { white-space: normal; line-height: 13px; margin: 0; }
 #status { color: var(--muted); font-size: 10px; line-height: 17px; margin: 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 dialog { width: 550px; max-height: 490px; background: var(--surface); color: var(--ink); border: 1px solid #71623b; padding: 27px; box-shadow: 0 18px 70px #0008; }
 dialog[open] { animation: dialog-enter 220ms cubic-bezier(.22, 1, .36, 1) both; }

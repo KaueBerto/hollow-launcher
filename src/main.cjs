@@ -10,6 +10,7 @@ const { queryServerAddress, ServerMonitor } = require('./server-status.cjs');
 const { DiscordPresence } = require('./discord-presence.cjs');
 const discordConfig = require('./discord-config.cjs');
 const { LauncherUpdate } = require('./launcher-update.cjs');
+const { PackAhead } = require('./pack-ahead.cjs');
 
 const smoke = process.argv.includes('--smoke-ui');
 const integration = process.argv.includes('--verify-engine');
@@ -19,8 +20,9 @@ const verifyOutputIndex = process.argv.indexOf('--test-output');
 // drivers. The launcher UI does not need GPU acceleration, and disabling it
 // here does not affect the separately spawned Minecraft Java process.
 if (smoke || process.platform === 'linux') app.disableHardwareAcceleration();
+let handlers;
 let window, engine, tray, microsoft, serverMonitor;
-let discordPresence, launcherUpdate, quitting = false;
+let discordPresence, launcherUpdate, packAhead, quitting = false;
 const gameWindow = new GameWindow(() => window);
 const state = { busy: false, ready: false, gameRunning: false, text: '', percent: null, startup: { visible: !smoke, kind: 'checking' } };
 const pagePath = path.join(__dirname, '..', 'renderer', 'index.html');
@@ -45,6 +47,13 @@ function publish(update) {
   if (!wasRunning && state.gameRunning) gameWindow.started();
   else if (wasRunning && !state.gameRunning) gameWindow.ended();
   if (window && !window.isDestroyed()) window.webContents.send('launcher:changed', state);
+}
+function reportGame({ packUpdated, ...update }) {
+  publish(update);
+  // Java is updating the modpack and has no window yet: show the launcher so the player knows what is going on.
+  if (update.packUpdate) gameWindow.reveal();
+  else if (update.packUpdate === null && state.gameRunning) gameWindow.started();
+  if (packUpdated) void handlers.packUpdated();
 }
 function trusted(event) {
   if (event.sender !== window?.webContents || event.senderFrame !== window.webContents.mainFrame) throw new Error('Origem não permitida.');
@@ -77,7 +86,7 @@ app.whenReady().then(async () => {
     await writeLocation(locationPointer, null);
     movedRoot = null;
   }
-  engine = new Engine({ root: testRoot || movedRoot || undefined, assets: app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '..', 'assets'), report: update => publish(update) });
+  engine = new Engine({ root: testRoot || movedRoot || undefined, assets: app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '..', 'assets'), report: reportGame });
   microsoft = new MicrosoftAuth({ root: engine.root, storage: safeStorage, openBrowser: url => shell.openExternal(url), report: publish });
   if (integration) {
     await engine.install();
@@ -85,7 +94,7 @@ app.whenReady().then(async () => {
     await fs.writeFile(path.join(engine.root, 'electron-verified.txt'), 'Instalação e argumentos do motor JavaScript: OK\n');
     app.exit(0); return;
   }
-  require('./ipc.cjs').registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow: () => window, getUpdater: () => launcherUpdate, getMonitor: () => serverMonitor, smoke });
+  handlers = require('./ipc.cjs').registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow: () => window, getUpdater: () => launcherUpdate, getMonitor: () => serverMonitor, getPackAhead: () => packAhead, smoke });
   window = new BrowserWindow({
     width: smoke ? 1160 : 380, height: smoke ? 650 : 440, resizable: false, maximizable: false, frame: false,
     backgroundColor: '#0d120f', show: false, autoHideMenuBar: true,
@@ -122,6 +131,8 @@ app.whenReady().then(async () => {
   if (smoke) await new Promise(resolve => setTimeout(resolve, 300));
   if (smoke) await require('./diagnostics/ui-smoke.cjs').smokeUi({ window, engine, publish, gameWindow, safeStorage, app, verifyOutputIndex, resizeWindow }); else {
     window.show(); serverMonitor.start();
+    packAhead = new PackAhead({ root: engine.root, game: engine.game, playing: () => state.gameRunning, report: publish });
+    packAhead.start();
     discordPresence = new DiscordPresence(discordConfig);
     discordPresence.start();
     launcherUpdate = new LauncherUpdate({
@@ -147,7 +158,8 @@ app.whenReady().then(async () => {
 });
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', event => {
-  launcherUpdate?.stop();
+  handlers?.stopWaiting();
+  launcherUpdate?.stop(); packAhead?.stop();
   microsoft?.cancel(); serverMonitor?.stop();
   if (discordPresence && !quitting) {
     event.preventDefault(); quitting = true;

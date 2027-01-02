@@ -22,7 +22,7 @@ function validateOptions(options, { requireNickname = true, memory = memoryLimit
   if (requireNickname && options.mode === 'nickname' && !/^[A-Za-z0-9_]{3,16}$/.test(options.nickname || '')) {
     throw new Error('Use um nickname de 3 a 16 letras, números ou _.');
   }
-  return { mode: options.mode, ram: options.ram, nickname: String(options.nickname || '').slice(0, 16), remember: Boolean(options.remember), landscape: options.landscape === true };
+  return { mode: options.mode, ram: options.ram, nickname: String(options.nickname || '').slice(0, 16), remember: Boolean(options.remember), landscape: options.landscape === true, direct: options.direct !== false };
 }
 function allowed(node, systemVersion = os.release(), platform = process.platform, arch = process.arch) {
   if (!node.rules) return true;

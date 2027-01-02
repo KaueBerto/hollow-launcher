@@ -4,10 +4,11 @@ const path = require('node:path');
 const { spawn, execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { createWriteStream } = require('node:fs');
-const { MC, VERSION, offlineUuid, allowed, argumentsOf } = require('./core/minecraft.cjs');
+const { MC, VERSION, SERVER, offlineUuid, allowed, argumentsOf } = require('./core/minecraft.cjs');
 const { readJson, under, exists, extract } = require('./core/files.cjs');
 const { alive, trackGameProcess } = require('./game-process.cjs');
 const { ensureSync } = require('./modpack-sync.cjs');
+const { PackWatch } = require('./pack-watch.cjs');
 const runFile = promisify(execFile);
 
 async function buildArguments(engine, nickname, ram, account) {
@@ -48,11 +49,14 @@ async function buildArguments(engine, nickname, ram, account) {
     if (!(name in replacements)) throw new Error(`Argumento desconhecido: ${name}`);
     return replacements[name];
   });
-  return [`-Xms1G`, `-Xmx${ram}G`, '-Dfile.encoding=UTF-8', ...[vanilla, neo].flatMap(version => argumentsOf(version, 'jvm', engine.platform, engine.arch).map(expand)),
+  return [`-Xms1G`, `-Xmx${ram}G`, '-Dfile.encoding=UTF-8',
+    // Minecraft sets this itself a moment later. Set from the start, AveronSync closes after updating instead of
+    // waiting for a click on its own window, and the launcher opens the game again.
+    '-Djava.awt.headless=true', ...[vanilla, neo].flatMap(version => argumentsOf(version, 'jvm', engine.platform, engine.arch).map(expand)),
     `-DignoreList=client-extra,${VERSION}.jar,${MC}.jar`, neo.mainClass,
     ...[vanilla, neo].flatMap(version => argumentsOf(version, 'game', engine.platform, engine.arch).map(expand))];
 }
-async function launch(engine, nickname, ram, account) {
+async function launch(engine, nickname, ram, account, { direct = false } = {}) {
   if (alive(engine.gameProcess)) throw new Error('O Minecraft já está aberto.');
   await ensureSync(engine);
   const { prepareProfileDefaults } = require('./profile-defaults.cjs');
@@ -60,6 +64,7 @@ async function launch(engine, nickname, ram, account) {
   const { prepareMenu } = require('./menu-bootstrap.cjs');
   await prepareMenu(engine);
   const argumentsList = await engine.buildArguments(nickname, ram, account);
+  if (direct) argumentsList.push('--quickPlayMultiplayer', SERVER);
   const { javaInvocation, startupFailure } = require('./java-invocation.cjs');
   const invocation = javaInvocation(engine.java, argumentsList, engine.game, { account: Boolean(account) });
   const argumentFile = path.join(engine.root, 'game-args.txt');
@@ -83,15 +88,22 @@ async function launch(engine, nickname, ram, account) {
   const { redactedLog } = require('./redacted-log.cjs');
   const stdout = child.stdout.pipe(redactedLog(account?.accessToken));
   const stderr = child.stderr.pipe(redactedLog(account?.accessToken));
+  const pack = new PackWatch({ progress: text => engine.report({ packUpdate: text }) });
+  stdout.on('data', chunk => pack.push(chunk.toString('utf8')));
+  let packUpdated = false;
   stdout.pipe(output, { end: false }); stderr.pipe(output, { end: false });
   // First Java output means the VM has parsed the argument file.
   child.stdout.once('data', cleanupArgs); child.stderr.once('data', cleanupArgs);
   const finish = trackGameProcess(engine, child, { cleanup: cleanupArgs, finishLog: async code => {
+    // The last lines may still be on their way. A helper can keep the pipe open, so do not wait long.
+    if (!stdout.readableEnded) await new Promise(resolve => { const timer = setTimeout(resolve, 1000); stdout.once('end', () => { clearTimeout(timer); resolve(); }); });
+    pack.finished();
+    packUpdated = pack.needsRestart(code);
     stdout.unpipe(output); stderr.unpipe(output);
     stdout.resume(); stderr.resume(); // Drain inherited helper output without keeping the game active.
     await new Promise(resolve => output.end(`\nExit code: ${code}\n`, resolve));
     const elapsed = Date.now() - started;
-    if (code === 0 && elapsed >= 15000) return;
+    if (packUpdated || code === 0 && elapsed >= 15000) return;
     const log = await fs.open(path.join(engine.root, 'game-launch.log'), 'r').then(async file => {
       try {
         const { size } = await file.stat();
@@ -102,7 +114,7 @@ async function launch(engine, nickname, ram, account) {
     }).catch(() => '');
     const message = startupFailure(code, elapsed, log);
     if (message) launchFailure = { id: `${child.pid || 'spawn'}-${started}`, title: elapsed < 15000 ? 'Não foi possível iniciar o Minecraft' : 'O Minecraft encerrou', message };
-  }, exitReport: () => ({ launchFailure }) });
+  }, exitReport: () => ({ launchFailure, ...(packUpdated ? { packUpdated: true } : {}) }) });
   try { await new Promise((resolve, reject) => { child.once('spawn', resolve); child.once('error', reject); }); }
   catch (error) { await finish(null); throw error; }
   return child.pid;

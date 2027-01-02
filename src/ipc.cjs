@@ -1,10 +1,11 @@
 'use strict';
+const { EntryWait } = require('./entry-wait.cjs');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { installLandscape, landscapeInfo } = require('./landscape.cjs');
 const { planMove, moveData } = require('./data-location.cjs');
 
-function registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow, getUpdater, getMonitor, smoke }) {
+function registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine, microsoft, state, publish, trusted, result, prepare, getWindow, getUpdater, getMonitor, getPackAhead, smoke }) {
   ipcMain.handle('launcher:open-logs', event => { trusted(event); shell.showItemInFolder(path.join(engine.root, 'game-launch.log')); return { ok: true }; });
   ipcMain.handle('launcher:open-game-folder', async event => {
     trusted(event);
@@ -27,6 +28,7 @@ function registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine
       const size = (plan.bytes / 1024 ** 3).toFixed(1);
       const confirm = await dialog.showMessageBox(getWindow(), { type: 'question', title: 'AVERON SMP', buttons: ['Cancelar', 'Mover'], defaultId: 0, cancelId: 0, message: 'Mover a pasta do jogo?', detail: `De: ${plan.from}\nPara: ${plan.to}\n\n${size} GB serão movidos. Isso pode demorar alguns minutos; não desligue o computador.` });
       if (confirm.response !== 1) return {};
+      await getPackAhead?.()?.quiet();
       publish({ text: 'Movendo os arquivos do jogo…' });
       const { leftover } = await moveData(plan, { pointer: locationPointer, defaultRoot: engine.system.defaultRoot, onProgress: (done, total) => engine.progress('Movendo os arquivos do jogo…', done, total) });
       await dialog.showMessageBox(getWindow(), { type: 'info', title: 'AVERON SMP', message: 'Pasta movida. O launcher vai reiniciar.', detail: leftover ? `Alguns arquivos antigos não puderam ser apagados em ${plan.from}. Pode apagar essa pasta depois.` : plan.to });
@@ -52,38 +54,67 @@ function registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine
     trusted(event);
     return result(async () => { if (state.busy || state.updating || state.startup?.visible) return {}; await engine.saveSettings(options); return {}; });
   });
-  ipcMain.handle('launcher:play', async (event, options) => {
-    trusted(event);
-    return result(() => prepare(async () => {
-      const selected = engine.validateOptions(options);
-      if (state.gameRunning || engine.gameProcess) throw new Error('O Minecraft já está aberto.');
-      await engine.saveSettings(selected);
-      const account = selected.mode === 'microsoft' ? await microsoft.authenticate() : undefined;
-      publish({ account: await microsoft.publicAccount() });
-      if (!await engine.ready()) await engine.install();
-      await engine.ensureServerList();
-      // The landscape is optional: failing to fetch it must not keep the player out of the server.
-      let notice;
-      if (selected.landscape) {
-        try { await installLandscape(engine, { directory: options?.landscapeDirectory }); }
-        catch (error) {
-          if (error.code === 'LANDSCAPE_SELECTION_REQUIRED') throw error;
-          notice = `O jogo foi aberto sem atualizar a paisagem: ${error.message} Tente depois em "Baixar agora", com o jogo fechado.`;
-        }
+  let lastPlay, packRestarts = 0;
+  // Something started from the game's Java may outlive it for a moment; launching would be refused meanwhile.
+  const javaDone = async () => {
+    const until = Date.now() + 90000;
+    while (await engine.javaRunning() && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 500));
+  };
+  const play = (options, { reopening = false } = {}) => result(() => prepare(async () => {
+    if (reopening) { publish({ text: 'Modpack atualizado. Abrindo o jogo de novo…' }); await javaDone(); }
+    const selected = engine.validateOptions(options);
+    if (state.gameRunning || engine.gameProcess) throw new Error('O Minecraft já está aberto.');
+    await engine.saveSettings(selected);
+    const account = selected.mode === 'microsoft' ? await microsoft.authenticate() : undefined;
+    publish({ account: await microsoft.publicAccount() });
+    if (!await engine.ready()) await engine.install();
+    await engine.ensureServerList();
+    // The landscape is optional: failing to fetch it must not keep the player out of the server.
+    let notice;
+    if (selected.landscape) {
+      try { await installLandscape(engine, { directory: options?.landscapeDirectory }); }
+      catch (error) {
+        if (error.code === 'LANDSCAPE_SELECTION_REQUIRED') throw error;
+        notice = `O jogo foi aberto sem atualizar a paisagem: ${error.message} Tente depois em "Baixar agora", com o jogo fechado.`;
       }
-      // A first installation can outlast a short session. Refresh before launching.
-      const identity = account ? await microsoft.authenticate() : undefined;
-      const pid = await engine.launch(identity?.name || selected.nickname, selected.ram, identity);
-      publish({ gameRunning: true });
-      return { pid, ...(notice ? { message: notice } : {}) };
-    }));
+    }
+    // A first installation can outlast a short session. Refresh before launching.
+    const identity = account ? await microsoft.authenticate() : undefined;
+    // With the server closed the game still opens, on its menu.
+    const direct = Boolean(selected.direct) && (await getMonitor?.()?.refresh(true))?.kind === 'online';
+    await getPackAhead?.()?.apply();
+    const pid = await engine.launch(identity?.name || selected.nickname, selected.ram, identity, { direct });
+    lastPlay = options;
+    publish({ gameRunning: true });
+    return { pid, ...(notice ? { message: notice } : {}) };
+  }));
+  const failed = (title, message) => publish({ launchFailure: { id: `launcher-${Date.now()}`, title, message } });
+  const entryWait = new EntryWait({
+    query: () => getMonitor().refresh(true), report: publish,
+    enter: async options => {
+      packRestarts = 0;
+      const opened = await play(options);
+      if (!opened.ok) failed('O servidor abriu', opened.error || 'Não consegui abrir o jogo sozinho. Clique em Jogar.');
+    },
   });
+  ipcMain.handle('launcher:play', async (event, options) => { trusted(event); entryWait.stop(); packRestarts = 0; return play(options); });
+  ipcMain.handle('launcher:wait', async (event, options) => {
+    trusted(event);
+    return result(async () => {
+      if (state.busy || state.updating || state.gameRunning) throw new Error('Aguarde a preparação terminar ou feche o Minecraft.');
+      engine.validateOptions(options);
+      entryWait.start({ ...options, direct: true });
+      return {};
+    });
+  });
+  ipcMain.handle('launcher:wait-cancel', async event => { trusted(event); entryWait.stop(); return { ok: true }; });
   ipcMain.handle('launcher:reset', async (event, options) => {
     trusted(event);
     return result(() => prepare(async () => {
       if (state.gameRunning) throw new Error('Feche o Minecraft antes de resetar.');
       const selected = engine.validateOptions(options, { requireNickname: false });
       publish({ text: 'Limpando a instalação…' });
+      await getPackAhead?.()?.quiet();
       await engine.reset();
       await engine.saveSettings(selected, { requireNickname: false });
       microsoft.session = null;
@@ -99,6 +130,20 @@ function registerHandlers({ dialog, locationPointer, ipcMain, shell, app, engine
   ipcMain.on('launcher:cancel-login', event => { trusted(event); microsoft.cancel(); });
   ipcMain.on('window:minimize', event => { trusted(event); getWindow().minimize(); });
   ipcMain.on('window:close', event => { trusted(event); if (!state.busy) getWindow().close(); });
+
+  return {
+    stopWaiting: () => entryWait.stop(),
+    /** The modpack was updated while the game was starting: open it again, but never in an endless loop. */
+    async packUpdated() {
+      if (!lastPlay) return;
+      if (++packRestarts > 2) {
+        failed('O modpack não terminou de atualizar', 'O jogo pediu para reabrir várias vezes seguidas. Clique em Jogar para tentar de novo. Se continuar, abra os logs e envie o arquivo game-launch.log.');
+        return;
+      }
+      const opened = await play(lastPlay, { reopening: true });
+      if (!opened.ok) failed('Modpack atualizado', `${opened.error || 'Não consegui reabrir o jogo.'} Clique em Jogar para entrar.`);
+    },
+  };
 }
 
 module.exports = { registerHandlers };

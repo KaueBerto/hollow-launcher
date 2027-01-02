@@ -1,6 +1,6 @@
 # AveronSync no launcher
 
-O launcher 2.9.42 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.69.jar`, sem alterações.
+O launcher 2.9.43 instala o JAR fornecido `averonsync-mc1.21.1-neoforge-4.0.6-averonsync.0.69.jar`, sem alterações.
 
 SHA-256: `df7af6998e0f4fd8029714dd2c1dda633c69de79cd21d9c7667e38f27f9eb6f2`.
 
@@ -190,3 +190,12 @@ Cliente e servidor precisam executar 0.68. Instalar o JAR na VPS exige reiniciar
 - A whitelist é conferida de novo antes de o jogador entrar.
 
 Cliente e servidor precisam executar 0.69. Instalar o JAR na VPS exige reiniciar o Minecraft dela.
+
+## Launcher 2.9.43, com o mesmo AveronSync 0.69
+
+- `src/pack-client.cjs` conversa com o programa de entrega de mods (porta 25566) como o AveronSync, sem abrir o Java. O certificado precisa ser o que o jogador já aceitou no jogo; a chave só é enviada depois disso.
+- `src/pack-ahead.cjs` deixa uma conexão aberta (`averonsync-wait:<versão>`) e baixa os mods novos (`averonsync-upcoming`) para `pack-ahead/` antes do reinício. Eles só entram no jogo quando a lista oficial do servidor já os traz. Só vale para `/mods/*.jar`; o resto continua com o AveronSync.
+- `src/core/neoforge-files.cjs` confere os arquivos que o instalador do NeoForge cria por último e refaz a instalação interrompida.
+- Testes com o programa de entrega de verdade: `scripts/pack-ahead-e2e.cjs` e `scripts/pack-ahead-load.cjs`.
+
+O Minecraft da VPS não precisa reiniciar por causa desta versão.

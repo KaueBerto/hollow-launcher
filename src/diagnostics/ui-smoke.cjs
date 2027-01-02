@@ -174,6 +174,22 @@ async function smokeUi({ window, engine, publish, gameWindow, safeStorage, app, 
   publish({ busy: false, server: { kind: 'unknown', players: null, maxPlayers: null, ping: null, checking: false } });
   await window.webContents.executeJavaScript(`if(document.querySelector('#server-details').textContent.includes('3/100') || document.querySelector('.brand').classList.contains('preparing')) throw new Error('Estado antigo permaneceu na interface');`);
   report.push('End: cenário carregado, partículas sem bloquear controles, portal reativo e status/ping sem dados inventados: OK');
+  // Closed server: the player can wait for it, and sees the modpack being updated.
+  publish({ ready: true, waitingEntry: false, server: { kind: 'unknown', checking: false } });
+  await window.webContents.executeJavaScript(`{const b=document.querySelector('#wait-server'); if(b.hidden || b.textContent!=='Entrar quando abrir' || !options().direct) throw Error('Espera do servidor não oferecida');}`);
+  publish({ waitingEntry: true });
+  await window.webContents.executeJavaScript(`{const b=document.querySelector('#wait-server'), d=document.querySelector('#server-label'), s=b.getBoundingClientRect(), c=document.querySelector('.controls').getBoundingClientRect(); if(b.textContent!=='Cancelar espera' || d.scrollWidth>d.clientWidth) throw Error('Espera sem aviso ou cortada'); if(!b.contains(document.elementFromPoint(s.left+s.width/2,s.top+s.height/2))) throw Error('Espera coberta por outro elemento'); if(s.bottom>c.top && s.right>c.left && s.top<c.bottom && s.left<c.right) throw Error('Espera sobre os controles');}`);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await fs.writeFile(path.join(output, 'waiting.png'), (await window.webContents.capturePage()).toPNG());
+  publish({ waitingEntry: false, gameRunning: true, packUpdate: 'Atualizando: 1234 arquivos (657 MB)…' });
+  await window.webContents.executeJavaScript(`if(document.querySelector('.progress-area').hidden || !document.querySelector('#status').textContent.includes('1234 arquivos') || document.querySelector('#status').scrollWidth>document.querySelector('#status').clientWidth || !document.querySelector('#wait-server').hidden) throw Error('Atualização do modpack não aparece ou cortada')`);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await fs.writeFile(path.join(output, 'pack-update.png'), (await window.webContents.capturePage()).toPNG());
+  publish({ packUpdate: null, packAhead: { state: 'waiting', text: '12 mods novos já baixados. Entra em vigor quando o servidor reiniciar.' } });
+  await window.webContents.executeJavaScript(`{const s=document.querySelector('#status'), r=s.getBoundingClientRect(); if(document.querySelector('.progress-area').hidden || !document.querySelector('#progress').hidden || !s.textContent.startsWith('12 mods novos') || s.scrollWidth>s.clientWidth || s.scrollHeight>s.clientHeight+1 || r.bottom>innerHeight) throw Error('Aviso de mods baixados não aparece ou está cortado'); for(const q of ['.controls','.options-button','.server-status']){const c=document.querySelector(q).getBoundingClientRect(); if(r.bottom>c.top && r.right>c.left && r.top<c.bottom && r.left<c.right) throw Error('Aviso de mods sobre '+q);}}`);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await fs.writeFile(path.join(output, 'pack-ahead.png'), (await window.webContents.capturePage()).toPNG());
+  publish({ gameRunning: false, packAhead: null });
   publish({ busy: false, ready: false, gameRunning: false, text: '', percent: null, server: { kind: 'online', players: 0, maxPlayers: 20, ping: 19, checking: false } });
   publish({ update: { kind: 'downloading', version: '2.2.1', percent: 45 } });
   await window.webContents.executeJavaScript(`if(document.querySelector('#launcher-update').textContent!=='Atualizando 45%' || !document.querySelector('#launcher-update').disabled || document.querySelector('#play').disabled) throw new Error('Download de atualização bloqueou o jogo');`);

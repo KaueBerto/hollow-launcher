@@ -47,7 +47,7 @@ test('extração nativa aceita bibliotecas de Windows, Linux e macOS', async () 
 test('AveronSync fornecido preservado', async () => { const { SYNC_FILE } = require('../src/modpack-sync.cjs'); assert.equal(await hashFile(path.resolve(__dirname, '..', 'assets', SYNC_FILE), 'sha256'), MOD_HASH); });
 test('preferências da versão C# são migradas e nickname não lembrado é removido', async () => fixture(async engine => {
   await writeJson(path.join(engine.root, 'launcher-settings.json'), { mode: 1, nickname: 'Hollow', ram: 8, remember: true });
-  assert.deepEqual(await engine.loadSettings(), { mode: 'microsoft', nickname: 'Hollow', ram: 8, remember: true, landscape: false });
+  assert.deepEqual(await engine.loadSettings(), { mode: 'microsoft', nickname: 'Hollow', ram: 8, remember: true, landscape: false, direct: true });
   await engine.saveSettings({ mode: 'nickname', nickname: 'Hollow', ram: 6, remember: false });
   assert.equal((await engine.loadSettings()).nickname, '');
 }));

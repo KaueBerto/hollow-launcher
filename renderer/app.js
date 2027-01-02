@@ -28,7 +28,7 @@ function clearCompletion() {
 }
 
 function options() {
-  return { mode: $('[name=mode]:checked').value, nickname: $('#nickname').value.trim(), ram: Number($('#ram').value), remember: $('#remember').checked, landscape: $('#landscape').checked, landscapeDirectory: dialogs.directory };
+  return { mode: $('[name=mode]:checked').value, nickname: $('#nickname').value.trim(), ram: Number($('#ram').value), remember: $('#remember').checked, landscape: $('#landscape').checked, direct: $('#direct').checked, landscapeDirectory: dialogs.directory };
 }
 function settings(value) {
   renderMemory(current.memory);
@@ -37,6 +37,7 @@ function settings(value) {
   $('#ram').value = value.ram;
   $('#remember').checked = value.remember;
   $('#landscape').checked = value.landscape === true;
+  $('#direct').checked = value.direct !== false;
   render();
 }
 function render() {
@@ -70,23 +71,29 @@ function render() {
   updateButton.title = update.kind === 'ready' && current.gameRunning ? 'Feche o Minecraft para atualizar' : update.kind === 'error' ? 'Não foi possível verificar. Você pode jogar normalmente e tentar novamente.' : 'Verificar atualização do launcher';
   const microsoft = options().mode === 'microsoft';
   $('.brand').classList.toggle('preparing', current.busy && !current.authPending);
-  serverStatus(current.server);
+  serverStatus(current.server, current.waitingEntry);
+  $('#wait-server').hidden = !current.waitingEntry && (current.server?.kind !== 'unknown' || current.busy || current.gameRunning);
+  $('#server-details').hidden = !$('#wait-server').hidden;
+  $('#wait-server').textContent = current.waitingEntry ? 'Cancelar espera' : 'Entrar quando abrir';
+  $('#wait-server').disabled = updating || !memoryReady;
   $('#nickname').hidden = microsoft;
   $('#account-note').hidden = !microsoft;
   $('#remember').disabled = current.busy || microsoft;
   $('#account-note').textContent = current.account?.name || 'Conta Microsoft';
   $('#logout').hidden = !microsoft || !current.account || current.busy || current.gameRunning;
   $('#cancel-login').hidden = !current.authPending;
-  $('#play').textContent = current.authPending ? 'AGUARDANDO LOGIN…' : current.busy ? 'PREPARANDO…' : current.gameRunning ? 'JOGO ABERTO' : microsoft && !current.account ? 'ENTRAR E JOGAR' : !current.ready ? 'INSTALAR E JOGAR' : 'JOGAR';
+  $('#play').textContent = current.authPending ? 'AGUARDANDO LOGIN…' : current.busy ? 'PREPARANDO…' : current.packUpdate ? 'ATUALIZANDO…' : current.gameRunning ? 'JOGO ABERTO' : microsoft && !current.account ? 'ENTRAR E JOGAR' : !current.ready ? 'INSTALAR E JOGAR' : 'JOGAR';
   for (const element of document.querySelectorAll('#reset, #play, #nickname, #ram, #options-move, [name=mode]')) element.disabled = updating || current.busy || element.id === 'play' && current.gameRunning;
   $('#ram').disabled ||= !memoryReady;
   $('#play').disabled ||= !memoryReady;
   $('#close').disabled = current.busy || updating;
   $('#landscape').disabled = current.busy || updating || current.gameRunning;
   $('#download-landscape').disabled = current.busy || updating || current.gameRunning;
-  $('.progress-area').hidden = !current.busy && !completed;
+  const working = current.busy || completed || Boolean(current.packUpdate);
+  $('.progress-area').hidden = !working && !current.packAhead;
+  $('#progress').hidden = !working;
   $('.progress-area').classList.toggle('finishing', completed);
-  $('#status').textContent = completed ? 'Instalação concluída.' : current.text || '';
+  $('#status').textContent = completed ? 'Instalação concluída.' : current.packUpdate || current.text || current.packAhead?.text || '';
   if (completed) $('#progress').value = 100;
   else if (Number.isFinite(current.percent)) $('#progress').value = current.percent;
   else $('#progress').removeAttribute('value');
@@ -119,6 +126,8 @@ $('#refresh-server').addEventListener('click', async () => {
 $('#ram').addEventListener('input', () => { render(); save(); });
 $('#nickname').addEventListener('input', save);
 $('#remember').addEventListener('change', save);
+$('#direct').addEventListener('change', save);
+$('#wait-server').addEventListener('click', () => execute(() => current.waitingEntry ? window.hollow.cancelWait() : window.hollow.waitServer(options())));
 $('#landscape').addEventListener('change', save);
 $('#download-landscape').addEventListener('click', () => execute(() => window.hollow.landscape(options())));
 for (const mode of document.querySelectorAll('[name=mode]')) mode.addEventListener('change', () => {

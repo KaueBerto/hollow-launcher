@@ -38,6 +38,7 @@
     <section class="server-status" aria-label="Status do servidor AVERON SMP">
       <div class="server-heading"><span class="server-dot" aria-hidden="true"></span><span id="server-label">Consultando servidor…</span><button type="button" id="refresh-server" class="icon-action" aria-label="Atualizar status do servidor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 6A5 5 0 1 0 13 10M12 2v4H8"/></svg></button></div>
       <p id="server-details">AVERON SMP</p>
+      <button type="button" id="wait-server" class="text-action" hidden>Entrar quando abrir</button>
     </section>
     <section class="controls" aria-label="Jogar">
       <form id="play-form">
@@ -80,6 +81,7 @@
     <button type="button" class="option-row" id="options-logs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9zM5.5 7.5h5M5.5 10.5h5"/></svg><span>Abrir logs</span></button>
     <button type="button" class="option-row" id="options-folder"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h5l1.5 2h6.5v8h-13z"/></svg><span>Abrir pasta do jogo</span></button>
     <button type="button" class="option-row" id="options-move" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h5l1.5 2h6.5v8h-13zM5 9.5h6M9 7.5l2 2-2 2"/></svg><span>Mudar pasta do jogo</span></button>
+    <label class="option-row option-check remember"><input id="direct" type="checkbox" checked><span class="checkbox" aria-hidden="true"></span><span>Entrar direto no servidor</span></label>
     <p id="options-location" class="options-location" hidden></p>
     <div class="dialog-actions"><button class="block-button secondary" id="options-close">FECHAR</button></div>
   </dialog>

@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('hollow', Object.freeze({
   state: () => ipcRenderer.invoke('launcher:state'),
   save: options => ipcRenderer.invoke('launcher:save', options),
   play: options => ipcRenderer.invoke('launcher:play', options),
+  waitServer: options => ipcRenderer.invoke('launcher:wait', options),
+  cancelWait: () => ipcRenderer.invoke('launcher:wait-cancel'),
   openLogs: () => ipcRenderer.invoke('launcher:open-logs'),
   openGameFolder: () => ipcRenderer.invoke('launcher:open-game-folder'),
   moveData: () => ipcRenderer.invoke('launcher:move-data'),

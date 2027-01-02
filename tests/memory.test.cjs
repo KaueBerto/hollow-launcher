@@ -44,7 +44,7 @@ test('memory validation follows this machine rather than a fixed maximum of 24 G
 });
 
 test('saved RAM is clamped and old Voxy consent does not trigger a Distant Horizons download', () => fixture(8, async engine => {
-  const preferences = { mode: 'nickname', nickname: 'MyPlayer', ram: 24, remember: true, landscape: true };
+  const preferences = { mode: 'nickname', nickname: 'MyPlayer', ram: 24, remember: true, landscape: true, direct: true };
   const file = path.join(engine.root, 'launcher-settings.json');
   await fs.mkdir(engine.root);
   await fs.writeFile(file, JSON.stringify(preferences));

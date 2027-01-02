@@ -5,6 +5,7 @@ const { exists, readJson, writeJson, under, extract, copyTree } = require('./cor
 const { spawn } = require('node:child_process');
 const { createWriteStream } = require('node:fs');
 const { MC, NF, VERSION, allowed, nbtServerList } = require('./core/minecraft.cjs');
+const { damagedFiles } = require('./core/neoforge-files.cjs');
 const { workers } = require('./core/workers.cjs');
 const { ensureSync } = require('./modpack-sync.cjs');
 const INSTALLER_HASH = '8e8a6889b6d7ddcae5f93c4f9c90035e14ea70cdc5b74147773265809c4f9137';
@@ -100,7 +101,9 @@ async function installer(engine, jar) {
       child.once('close', code => code === 0 ? resolve() : reject(new Error('O NeoForge não terminou a instalação. Consulte neoforge-install.log.')));
     });
   } finally { await new Promise(resolve => output.end(resolve)); }
-  if (!await exists(engine.versionFile(VERSION))) throw new Error('A instalação do NeoForge está incompleta.');
+  if (!await exists(engine.versionFile(VERSION)) || (await damagedFiles(engine.game)).length) {
+    throw new Error('A instalação do Minecraft ficou incompleta. Clique em Jogar de novo. Se continuar, veja se o antivírus está bloqueando a pasta do jogo.');
+  }
 }
 async function ensureServerList(engine) {
   await fs.mkdir(engine.game, { recursive: true });
@@ -112,6 +115,17 @@ async function ensureServerList(engine) {
   try { await fs.writeFile(temporary, expected); await fs.copyFile(temporary, destination); }
   finally { await fs.rm(temporary, { force: true }); }
   return true;
+}
+async function installNeoForge(engine) {
+  const damaged = await damagedFiles(engine.game), before = await exists(engine.versionFile(VERSION));
+  if (before && !damaged.length) return;
+  engine.progress(before ? 'Consertando a instalação do Minecraft… Isso pode levar alguns minutos.' : 'Instalando NeoForge… Isso pode levar alguns minutos.');
+  for (const file of damaged) await fs.rm(file, { force: true }); // the installer may keep a half-written one
+  const jar = path.join(engine.root, 'downloads', 'neoforge-installer.jar');
+  await engine.download(`https://maven.neoforged.net/releases/net/neoforged/neoforge/${NF}/neoforge-${NF}-installer.jar`, jar, INSTALLER_HASH, 'sha256');
+  const profiles = path.join(engine.game, 'launcher_profiles.json');
+  if (!await exists(profiles)) await writeJson(profiles, { profiles: {} });
+  await engine.installer(jar);
 }
 async function install(engine) {
   const supported = ['win32', 'linux'].includes(engine.platform) ? engine.arch === 'x64' : engine.platform === 'darwin' && ['x64', 'arm64'].includes(engine.arch);
@@ -127,14 +141,7 @@ async function install(engine) {
   const client = vanilla.downloads.client;
   await engine.download(client.url, path.join(engine.game, 'versions', MC, `${MC}.jar`), client.sha1, 'sha1', (done, total) => engine.progress('Baixando Minecraft 1.21.1…', done, total));
   engine.progress('Preparando bibliotecas…'); await engine.libraries(vanilla);
-  if (!await exists(engine.versionFile(VERSION))) {
-    engine.progress('Instalando NeoForge… Isso pode levar alguns minutos.');
-    const jar = path.join(engine.root, 'downloads', 'neoforge-installer.jar');
-    await engine.download(`https://maven.neoforged.net/releases/net/neoforged/neoforge/${NF}/neoforge-${NF}-installer.jar`, jar, INSTALLER_HASH, 'sha256');
-    const profiles = path.join(engine.game, 'launcher_profiles.json');
-    if (!await exists(profiles)) await writeJson(profiles, { profiles: {} });
-    await engine.installer(jar);
-  }
+  await installNeoForge(engine);
   await engine.libraries(await readJson(engine.versionFile(VERSION)));
   engine.progress('Conferindo recursos do jogo…');
   const indexPath = under(path.join(engine.game, 'assets', 'indexes'), `${vanilla.assetIndex.id}.json`);
@@ -153,4 +160,4 @@ async function install(engine) {
   await writeJson(path.join(engine.root, 'ready.json'), { minecraft: MC, neoforge: NF, launcher: 'electron', created: new Date().toISOString() });
   engine.progress('Instalação concluída.', 1, 1);
 }
-module.exports = { installJava, libraries, installer, ensureServerList, install, javaPackage };
+module.exports = { installJava, libraries, installer, installNeoForge, ensureServerList, install, javaPackage };

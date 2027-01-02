@@ -10,6 +10,7 @@ const { alive, relevantJavaPids } = require('./game-process.cjs');
 
 const { MC, NF, VERSION, SERVER, offlineUuid, validateOptions, allowed, argumentsOf, nbtServerList } = require('./core/minecraft.cjs');
 const { exists, readJson, writeJson, under, hashFile, extract, copyTree } = require('./core/files.cjs');
+const { damagedFiles } = require('./core/neoforge-files.cjs');
 const { workers } = require('./core/workers.cjs');
 const { buildArguments, launch } = require('./game-launch.cjs');
 const { jsonFrom, download } = require('./downloads.cjs');
@@ -34,10 +35,11 @@ class Engine {
   versionFile(version) { return path.join(this.game, 'versions', version, `${version}.json`); }
   async ready() {
     if (!await exists(path.join(this.root, 'ready.json')) || !await exists(this.java) || !await exists(this.versionFile(VERSION))) return false;
+    if ((await damagedFiles(this.game)).length) return false;
     return syncReady(this);
   }
   async loadSettings() {
-    const defaults = { mode: 'nickname', nickname: 'Aventureiro', ram: this.memory.recommendedGB, remember: true, landscape: false };
+    const defaults = { mode: 'nickname', nickname: 'Aventureiro', ram: this.memory.recommendedGB, remember: true, landscape: false, direct: true };
     try {
       const value = await readJson(path.join(this.root, 'launcher-settings.json'));
       // Understand preferences saved by the previous Windows Forms launcher.
@@ -46,7 +48,7 @@ class Engine {
       // Voxy used the same checkbox in 2.7-2.9. Do not turn that old consent
       // into an automatic multi-gigabyte Distant Horizons download.
       const landscape = value.landscape === true && value.landscapeKind === 'distant-horizons';
-      return { mode, ram, nickname: String(value.nickname || '').slice(0, 16), remember: value.remember !== false, landscape };
+      return { mode, ram, nickname: String(value.nickname || '').slice(0, 16), remember: value.remember !== false, landscape, direct: value.direct !== false };
     } catch { return defaults; }
   }
   async saveSettings(options, validation) {
@@ -68,7 +70,7 @@ class Engine {
   async ensureServerList() { return ensureServerList(this); }
   async install() { return install(this); }
   async buildArguments(nickname, ram, account) { return buildArguments(this, nickname, ram, account); }
-  async launch(nickname, ram, account) { return launch(this, nickname, ram, account); }
+  async launch(nickname, ram, account, options) { return launch(this, nickname, ram, account, options); }
   async javaRunning() {
     if (alive(this.gameProcess)) return true;
     return (await this.hollowGamePids()).length > 0;
